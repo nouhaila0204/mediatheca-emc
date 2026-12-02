@@ -3,7 +3,7 @@
 /.env.local
 /.env.local.php
 /.env.*.local
-/config/secrets/prod/prod.decrypt.private.php
+/config/secrets/*/*.decrypt.private.php
 /public/bundles/
 /var/
 /vendor/
@@ -21,3 +21,6 @@
 
 # macOS
 .DS_Store
+
+# Original challenge documents
+/docs/brief/
