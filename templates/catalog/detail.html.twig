@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ work.title }} · Mediatheca{% endblock %}
+{% block body %}
+<div class="wrap page-stack">
+    <nav class="breadcrumbs" aria-label="Fil d’Ariane"><a href="{{ path('app_home') }}">Accueil</a><span aria-hidden="true">/</span><a href="{{ path('app_catalog') }}">Catalogue</a><span aria-hidden="true">/</span><span>{{ work.title }}</span></nav>
+    <section class="document-heading surface">
+        {% include 'components/cover.html.twig' with {kind: work.document_type, name: work.title, url: (work.editions|first).cover_url|default(null)} only %}
+        <div><p class="eyebrow">{{ type.label }}</p><h1>{{ work.title }}</h1>{% if work.authors %}<p class="document-authors">{{ work.authors|join(', ') }}</p>{% endif %}
+            <p>{{ work.editions|length }} édition(s) au catalogue</p>
+            {% if work.editions %}<a class="button button-primary" href="#editions">Voir les éditions</a>{% endif %}
+        </div>
+    </section>
+    <section id="editions">
+        <div class="section-heading"><h2>Éditions et disponibilités</h2></div>
+        <div class="edition-grid">
+        {% for edition in work.editions %}
+            <article class="surface edition-card">
+                <h3>{{ edition.title }}</h3>
+                {% if edition.publisher or edition.publication_year %}<p>{{ [edition.publisher, edition.publication_year]|filter(v => v)|join(' · ') }}</p>{% endif %}
+                {% if edition.isbn %}<p>ISBN <strong>{{ edition.isbn }}</strong></p>{% endif %}
+                {% for credit in edition.contributors %}<p>{{ contributorRoles[credit.role].label }} · {{ credit.name }}</p>{% endfor %}
+                <ul class="availability-list">
+                    {% for stock in edition.stock %}
+                    <li><span>{{ stock.name }}</span>{% include 'components/status_badge.html.twig' with {label: stock.available > 0 ? stock.available ~ (stock.available == 1 ? ' disponible' : ' disponibles') : 'Indisponible', tone: stock.available > 0 ? 'success' : 'muted'} only %}</li>
+                    {% endfor %}
+                </ul>
+                {% if is_granted('ROLE_ADHERENT') and sites %}
+                    <form method="post" action="{{ path('app_member_reserve', {id: edition.id}) }}" class="inline-form" data-turbo="false">
+                        <div><label for="site-{{ edition.id }}">Médiathèque de retrait</label><select id="site-{{ edition.id }}" name="site" required>
+                            {% for site in sites %}<option value="{{ site.id }}">{{ site.name }}</option>{% endfor %}
+                        </select></div>
+                        <input type="hidden" name="_token" value="{{ csrf_token('reserve-' ~ edition.id) }}">
+                        <button class="button button-primary">Réserver</button>
+                    </form>
+                {% elseif not app.user %}
+                    <a class="button button-ghost" href="{{ path('app_login') }}">Se connecter pour réserver</a>
+                {% endif %}
+            </article>
+        {% else %}{% include 'components/empty_state.html.twig' with {title: 'Aucune édition n’est encore référencée.'} only %}{% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

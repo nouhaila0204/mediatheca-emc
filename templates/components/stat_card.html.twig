@@ -1,0 +1,5 @@
+<div class="stat-card">
+    <p>{{ label }}</p>
+    <strong{% if animate ?? true %} data-controller="counter" data-counter-value-value="{{ value }}"{% endif %}>{{ value }}</strong>
+    {% if hint|default('') %}<small>{{ hint }}</small>{% endif %}
+</div>

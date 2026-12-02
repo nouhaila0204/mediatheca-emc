@@ -1,6 +1,90 @@
 {% extends '@EasyAdmin/page/content.html.twig' %}
 {% block content_title %}Tableau de bord{% endblock %}
 {% block main %}
-    <p>Gérez le catalogue des deux médiathèques et consultez les prêts, réservations et transferts.</p>
-    <a class="btn btn-primary" href="{{ path('admin_work_index') }}">Consulter les œuvres</a>
+<div class="mt-dashboard">
+    <header class="dash-intro"><div><p class="dash-eyebrow">Vue d’ensemble · Administration</p><h2>Le réseau en chiffres</h2></div><a href="{{ path('app_catalog') }}" class="btn btn-secondary">Voir le catalogue public ↗</a></header>
+    {% include 'admin/quick_actions.html.twig' %}
+    <div class="admin-stats" aria-label="Indicateurs du réseau">
+        {% for key, label in {'works':'Œuvres','editions':'Éditions','copies':'Exemplaires','members':'Adhérents','subscriptions':'Abonnements actifs','loans':'Prêts actifs','overdue':'Prêts en retard','reservations':'Réservations en attente','transfers':'Transferts en cours'} %}
+            {% include 'components/stat_card.html.twig' with {value: metrics[key], label: label, animate: not app.request.query.has('periode')} only %}
+        {% endfor %}
+        {% include 'components/stat_card.html.twig' with {value: metrics.unpaid|number_format(2, ',', ' ') ~ ' MAD', label: 'Pénalités impayées', animate: false} only %}
+    </div>
+    <div class="dashboard-period">
+        <nav class="period-tabs" aria-label="Période des statistiques">
+            {% for key, label in {'7j': '7 derniers jours', '30j': '30 derniers jours', '12m': '12 derniers mois'} %}
+                <a href="{{ path('admin', {periode: key}) }}"{% if period == key %} aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+        <p>Du {{ periodStart|date('d/m/Y', 'UTC') }} au {{ periodEnd|date('d/m/Y', 'UTC') }} · UTC</p>
+    </div>
+    <div class="dash-grid">
+        <section class="dash-panel"><h3>Activité des emprunts</h3><p>{{ periodLoans }} emprunt(s) sur la période</p>
+        {% if periodLoans > 0 %}
+            {% set highest = max(activity|map(row => row.count)) %}
+            <div class="activity-graph" style="--buckets: {{ activity|length }}" role="group" aria-label="Nombre d’emprunts par période">
+                {% for point in activity %}
+                    <div class="graph-column" tabindex="0" aria-label="{{ point.label }} · {{ point.count }} emprunt(s)">
+                        <span class="graph-tooltip">{{ point.label }} · {{ point.count }}</span>
+                        <span class="graph-bar" style="--height: {{ 100 * point.count / highest }}%; --sequence: {{ loop.index0 }}"></span>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="activity-axis"><span>{{ (activity|first).label }}</span><span>{{ (activity|last).label }}</span></div>
+            <details class="chart-data"><summary>Afficher les valeurs par période</summary><ul>{% for row in activity %}<li>{{ row.label }} · {{ row.count }} emprunt(s)</li>{% endfor %}</ul></details>
+        {% else %}<p class="dash-empty">Aucun emprunt sur cette période.</p>{% endif %}
+        </section>
+        <section class="dash-panel"><h3>Répartition des exemplaires</h3>
+            {% if metrics.copies > 0 %}
+                <div class="donut-panel" data-controller="chart-focus">
+                    <svg class="donut" viewBox="0 0 132 132" aria-hidden="true">
+                        <circle cx="66" cy="66" r="49" fill="none" stroke="#e2e8e4" stroke-width="15"/>
+                        {% for segment in distribution %}
+                            {% if segment.size > 0 %}
+                                <circle class="donut-segment" data-chart-focus-target="segment" data-index="{{ loop.index0 }}" cx="66" cy="66" r="49" pathLength="100" fill="none"
+                                    stroke="{{ segment.color }}" stroke-width="15" stroke-dasharray="{{ segment.size|number_format(4, '.', '') }} {{ (100 - segment.size)|number_format(4, '.', '') }}"
+                                    stroke-dashoffset="-{{ segment.start|number_format(4, '.', '') }}" transform="rotate(-90 66 66)"/>
+                            {% endif %}
+                        {% endfor %}
+                        <text x="66" y="64" text-anchor="middle" class="donut-total">{{ metrics.copies }}</text>
+                        <text x="66" y="83" text-anchor="middle" class="donut-label">exemplaires</text>
+                    </svg>
+                    <ul class="donut-legend">
+                        {% for segment in distribution %}<li><span class="legend-item" tabindex="0" data-index="{{ loop.index0 }}" data-action="mouseenter->chart-focus#highlight mouseleave->chart-focus#reset focus->chart-focus#highlight blur->chart-focus#reset"><i style="--key: {{ segment.color }}" aria-hidden="true"></i>{{ segment.label }} <strong>{{ segment.count }}</strong></span></li>{% endfor %}
+                    </ul>
+                </div>
+                <label for="available-copies">Disponibilité · {{ availability|number_format(1, ',', ' ') }} %</label>
+                <progress class="site-progress" id="available-copies" value="{{ availability|number_format(2, '.', '') }}" max="100">{{ availability|number_format(1, ',', ' ') }} %</progress>
+            {% else %}<p class="dash-empty">Le catalogue ne contient aucun exemplaire.</p>{% endif %}
+        </section>
+        <section class="dash-panel"><h3>Documents les plus empruntés</h3><p>Les cinq premiers de la période</p>
+            <ol class="ranking-list">
+                {% set maximum = popular ? max(popular|map(row => row.count)) : 1 %}
+                {% for row in popular %}
+                    <li><div><a href="{{ path('app_document', {id: row.id}) }}">{{ row.title }}</a><strong>{{ row.count }} prêt(s)</strong></div>
+                        <span class="ranking-track" aria-hidden="true"><i style="--width: {{ 100 * row.count / maximum }}%"></i></span></li>
+                {% else %}<li class="dash-empty">Aucun classement pour cette période.</li>{% endfor %}
+            </ol>
+        </section>
+        <section class="dash-panel"><h3>Activité par médiathèque</h3><p>Stock actuel et événements sur la période sélectionnée.</p>
+            {% set series = {'copies':'Exemplaires','loans':'Prêts','returns':'Retours','reservations':'Réservations'} %}
+            {% set sitePeak = max(1, ...sites|map(row => max(row.copies, row.loans, row.returns, row.reservations))) %}
+            <div class="site-graph">
+                {% for site in sites %}<div><h4>{{ site.name }}</h4><ul>
+                    {% for key, label in series %}<li><span>{{ label }}</span><strong>{{ site[key] }}</strong>
+                        <span class="site-track" aria-hidden="true"><i class="series-{{ key }}" style="--width: {{ 100 * site[key] / sitePeak }}%"></i></span></li>{% endfor %}
+                </ul></div>{% else %}<p class="dash-empty">Aucune médiathèque renseignée.</p>{% endfor %}
+            </div>
+        </section>
+        <section class="dash-panel"><h3>Taux de rotation</h3>
+            {% if rotation is not null %}<p class="rotation-number">{{ rotation|number_format(2, ',', ' ') }} <small>prêt(s) par exemplaire</small></p>
+                <p>{{ periodLoans }} emprunt(s) sur la période ÷ {{ metrics.copies }} exemplaire(s) dans le stock actuel du réseau.</p>
+            {% else %}<p class="dash-empty">Le taux de rotation sera disponible dès qu’un exemplaire sera catalogué.</p>{% endif %}
+        </section>
+        <section class="dash-panel"><h3>Documents jamais empruntés</h3><p>{{ neverCount }} œuvre(s) sans prêt enregistré</p>
+            {% if never %}<ul class="never-list">{% for row in never %}<li><a href="{{ path('app_document', {id: row.id}) }}">{{ row.title }}</a></li>{% endfor %}</ul>
+            {% else %}<p class="dash-empty">Aucune œuvre à afficher.</p>{% endif %}
+        </section>
+    </div>
+</div>
 {% endblock %}

@@ -11,7 +11,11 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
+use Doctrine\ORM\QueryBuilder;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -48,6 +52,21 @@ final class UserCrudController extends AdminCrudController
             ->disable(Action::DELETE)
             ->setPermission(Action::NEW, 'ROLE_ADMIN')
             ->setPermission(Action::EDIT, 'ROLE_ADMIN');
+    }
+
+    public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder
+    {
+        $query = parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters);
+        $role = match ($searchDto->getRequest()->query->getString('groupe')) {
+            'adherents' => 'ROLE_ADHERENT',
+            'bibliothecaires' => 'ROLE_BIBLIOTHECAIRE',
+            default => null,
+        };
+        if ($role !== null) {
+            $query->andWhere('entity.roles LIKE :groupRole')->setParameter('groupRole', '%"'.$role.'"%');
+        }
+
+        return $query;
     }
 
     public function configureFields(string $pageName): iterable

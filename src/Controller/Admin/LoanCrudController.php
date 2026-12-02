@@ -6,6 +6,8 @@ namespace App\Controller\Admin;
 
 use App\Entity\Loan;
 use App\Enum\LoanStatus;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
@@ -51,5 +53,26 @@ final class LoanCrudController extends ReadOnlyCrudController
     {
         return $filters->add($this->enumFilter('status', 'Statut', self::STATUSES))
             ->add(DateTimeFilter::new('dueAt', 'Échéance'));
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        $actions = parent::configureActions($actions);
+        $actions->add(Crud::PAGE_DETAIL, Action::new('returnLoan', 'Enregistrer le retour')
+            ->linkToRoute('admin_operation', static fn (Loan $entity): array => ['operation' => 'retour', 'id' => $entity->getId()])
+            ->displayIf(static fn (Loan $entity): bool => $entity->getStatus() === LoanStatus::ACTIVE));
+        $actions->add(Crud::PAGE_DETAIL, Action::new('renewLoan', 'Prolonger')
+            ->linkToRoute('admin_operation', static fn (Loan $entity): array => ['operation' => 'prolongation', 'id' => $entity->getId()])
+            ->displayIf(static fn (Loan $entity): bool => $entity->getStatus() === LoanStatus::ACTIVE));
+        $actions->add(Crud::PAGE_DETAIL, Action::new('reportLoss', 'Déclarer une perte')
+            ->linkToRoute('admin_operation', static fn (Loan $entity): array => ['operation' => 'perte', 'id' => $entity->getId()])
+            ->displayIf(static fn (Loan $entity): bool => $entity->getStatus() === LoanStatus::ACTIVE));
+        $actions->add(Crud::PAGE_DETAIL, Action::new('reportDamage', 'Déclarer une détérioration')
+            ->linkToRoute('admin_operation', static fn (Loan $entity): array => ['operation' => 'deterioration', 'id' => $entity->getId()])
+            ->displayIf(static fn (Loan $entity): bool => $entity->getStatus() === LoanStatus::ACTIVE));
+        $actions->add(Crud::PAGE_INDEX, Action::new('newLoan', 'Enregistrer un prêt')->createAsGlobalAction()
+            ->linkToRoute('admin_operation', ['operation' => 'emprunt']));
+
+        return $actions;
     }
 }

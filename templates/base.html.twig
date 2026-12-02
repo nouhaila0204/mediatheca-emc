@@ -1,24 +1,61 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
-        {% block stylesheets %}
-        {% endblock %}
-
-        {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
-        {% endblock %}
-
-        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
-        {% if frankenphp_hot_reload %}
-        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
-        {% endif %}
-    </head>
-    <body>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#173D32">
+    <title>{% block title %}Mediatheca · La culture à portée de main{% endblock %}</title>
+    <link rel="icon" href="{{ asset('images/mediatheca-mark.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ asset('styles/design-tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/public.css') }}">
+    {% block stylesheets %}{% endblock %}
+    {% block javascripts %}{{ importmap('app') }}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Aller au contenu</a>
+    {% block header %}
+        {% set current = app.request.attributes.get('_route') %}
+        <header class="site-header">
+            <div class="site-nav wrap">
+                <a class="brand-lockup" href="{{ path('app_home') }}"><span class="brand-mark" aria-hidden="true">M</span> Mediatheca</a>
+                <details class="mobile-nav">
+                    <summary class="button button-ghost">Menu</summary>
+                    <nav aria-label="Navigation mobile">
+                        <a href="{{ path('app_home') }}">Accueil</a>
+                        <a href="{{ path('app_catalog') }}">Catalogue</a>
+                        <a href="{{ path('app_home') }}#mediathèques">Nos médiathèques</a>
+                        <a href="{{ path(app.user ? 'app_entry' : 'app_login') }}">{{ app.user ? 'Mon espace' : 'Connexion' }}</a>
+                    </nav>
+                </details>
+                <nav class="desktop-nav" aria-label="Navigation principale">
+                    <a href="{{ path('app_home') }}"{% if current == 'app_home' %} aria-current="page"{% endif %}>Accueil</a>
+                    <a href="{{ path('app_catalog') }}"{% if current in ['app_catalog','app_document'] %} aria-current="page"{% endif %}>Catalogue</a>
+                    <a href="{{ path('app_home') }}#mediathèques">Nos médiathèques</a>
+                </nav>
+                <a class="button button-ghost desktop-account" href="{{ path(app.user ? 'app_entry' : 'app_login') }}">{{ app.user ? 'Mon espace' : 'Connexion' }} <span aria-hidden="true">↗</span></a>
+            </div>
+        </header>
+    {% endblock %}
+    <main id="main-content" tabindex="-1">
+        {% for type, messages in app.flashes %}
+            <div class="wrap notifications">
+                {% for message in messages %}
+                    <div class="notice notice-{{ type }}" data-controller="notification">
+                        <span role="{{ type == 'danger' ? 'alert' : 'status' }}">{{ message }}</span>
+                        <button type="button" aria-label="Fermer la notification" class="notice-close" hidden data-notification-target="button" data-action="notification#dismiss">×</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
         {% block body %}{% endblock %}
-    </body>
+    </main>
+    {% block footer %}
+        <footer class="site-footer">
+            <div class="wrap footer-inner">
+                <div><a class="brand-lockup" href="{{ path('app_home') }}"><span class="brand-mark" aria-hidden="true">M</span> Mediatheca</a><p>La culture à portée de main.</p></div>
+                <nav aria-label="Pied de page"><a href="{{ path('app_catalog') }}">Catalogue</a><a href="{{ path('app_home') }}#mediathèques">Nos médiathèques</a></nav>
+            </div>
+        </footer>
+    {% endblock %}
+</body>
 </html>

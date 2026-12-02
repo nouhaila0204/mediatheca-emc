@@ -76,4 +76,9 @@ class Penalty
 
         $this->status = $status;
     }
+
+    public function __toString(): string
+    {
+        return sprintf('%s · %s MAD', $this->type->label(), $this->amount);
+    }
 }

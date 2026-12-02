@@ -1,0 +1,24 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% form_theme form '@EasyAdmin/crud/form_theme.html.twig' %}
+{% block content_title %}{{ title }}{% endblock %}
+{% block main %}
+    <nav aria-label="Fil d’Ariane"><a href="{{ path('admin') }}">Tableau de bord</a> / <a href="{{ path(back) }}">Circulation</a></nav>
+    {% if record %}<p class="my-3"><strong>Fiche concernée</strong> · {{ record }}</p>{% endif %}
+    {% if states %}
+    <ul class="circulation-states" aria-label="États de la fiche">
+        {% for state in states %}
+            <li{% if state == record.status %} aria-current="step"{% endif %}>{{ state.label }}{% if state == record.status %} · actuel{% endif %}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% if operation == 'emprunt' %}<p>Le site, le plafond, l’abonnement et les réservations sont vérifiés avant validation.</p>{% endif %}
+    {% if operation == 'retour' %}<p>Indique la médiathèque où l’exemplaire est rendu.</p>{% endif %}
+    {% if operation == 'expirations' %}<p>Les documents dont la mise de côté est échue sont proposés à la file d’attente.</p>{% endif %}
+    {{ form_start(form, {attr: {'data-turbo': 'false'}}) }}
+    {{ form_widget(form) }}
+    <div class="d-flex gap-2 flex-wrap my-3">
+        <button type="submit" class="btn btn-primary">Confirmer</button>
+        <a class="btn btn-secondary" href="{{ path(back) }}">Revenir à la liste</a>
+    </div>
+    {{ form_end(form) }}
+{% endblock %}

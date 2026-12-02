@@ -4,11 +4,13 @@ Mediatheca est le projet individuel du **PFE Challenge 2026 d’Education Media 
 
 ## État du projet
 
-Le modèle des 14 entités et la migration initiale sont validés sur MySQL 8.0.46. Le niveau 1 est vérifié localement. La base contient le jeu de démonstration et le back-office EasyAdmin est disponible sur `/admin`. Les services de circulation, le catalogue public, l’espace adhérent et l’import Open Library relèvent des niveaux suivants.
+Le modèle des 14 entités et la migration initiale sont validés sur MySQL 8.0.46. Les niveaux 1 à 3 sont vérifiés localement. La base contient le jeu de démonstration. La circulation passe par les services métier, le catalogue est public et l’espace adhérent affiche les données du compte connecté. Le tableau de bord EasyAdmin varie selon le rôle.
 
 - [Modèle de données](docs/MODELE.md)
 - [Décisions métier](docs/DECISIONS.md)
 - [Feuille de route](docs/ROADMAP.md)
+- [Tests et vérifications](docs/TESTS.md)
+- [Interface et captures](docs/UI-UX.md)
 
 ## Prérequis
 
@@ -62,15 +64,23 @@ php bin/console cache:clear
 php -S 127.0.0.1:8000 -t public
 ```
 
-Accéder à `http://127.0.0.1:8000/admin`. Le formulaire de connexion se trouve sur `/connexion`.
+Accéder à `http://127.0.0.1:8000/` pour l’accueil et `/catalogue` pour le catalogue. La connexion sur `/connexion` ouvre `/admin` pour le personnel ou `/mon-espace` pour un adhérent.
 
 | Compte fictif | Usage |
 | --- | --- |
-| `admin@mediatheca.invalid` | Administrateur. Gère le catalogue et les comptes. |
-| `bibliothecaire1@mediatheca.invalid`, `bibliothecaire2@mediatheca.invalid` | Bibliothécaires. Gèrent le catalogue et consultent la circulation. |
-| `adherent01@mediatheca.invalid` à `adherent50@mediatheca.invalid` | Adhérents. Ces comptes servent notamment à vérifier le refus d’accès au back-office. |
+| `admin@mediatheca.invalid` | Administrateur. Gère le catalogue, les comptes et les paramètres des médiathèques. Peut remettre une pénalité. |
+| `bibliothecaire1@mediatheca.invalid`, `bibliothecaire2@mediatheca.invalid` | Bibliothécaires. Gèrent le catalogue et les opérations de circulation. |
+| `adherent01@mediatheca.invalid` à `adherent50@mediatheca.invalid` | Adhérents. Accèdent à leurs prêts, réservations, pénalités et abonnement. Peuvent demander une prolongation, réserver une édition et modifier leur nom affiché. |
 
-La création et la modification couvrent le catalogue, les contributions et les formules. Les administrateurs gèrent aussi les comptes et leurs rôles. Les abonnements peuvent être créés puis restent consultables. Les prêts, réservations, transferts et pénalités sont consultables. L’édition et le site courant d’un exemplaire sont fixés à la création. Les mouvements ultérieurs passent par la circulation.
+Les formulaires de circulation sont accessibles depuis le tableau de bord et les fiches EasyAdmin. Ils permettent l’emprunt, le retour, la prolongation, la réservation, l’annulation, l’expiration, le transfert, l’envoi, la réception, la déclaration de perte ou de détérioration, le règlement simulé et la remise administrative. Les fiches d’historique sont protégées contre les modifications et suppressions directes.
+
+La commande suivante traite les réservations prêtes dont le délai de retrait est écoulé. Elle peut être placée dans une tâche planifiée selon la fréquence voulue. Les services traitent aussi les expirations de l’édition concernée lors des opérations de circulation.
+
+```bash
+php bin/console app:reservations:expire
+```
+
+Les tableaux de bord lisent les données MySQL. Le tableau de bord administrateur propose l’activité sur 7 jours, 30 jours ou 12 mois, la répartition du stock, les œuvres les plus et jamais empruntées, l’activité des deux sites et la rotation. Le bibliothécaire voit les opérations à traiter pour la journée.
 
 ## Contrôles complémentaires
 
@@ -81,7 +91,9 @@ php bin/console lint:yaml config
 php bin/console lint:container
 php bin/console lint:twig templates
 php bin/console debug:router
-php bin/console doctrine:mapping:info
+php bin/console doctrine:schema:validate
+php bin/console doctrine:migrations:status
+php bin/phpunit
 ```
 
-`php tests/verify-demo.php` contrôle les quantités de référence et la cohérence du jeu sur une base fraîchement peuplée. Quand le serveur local tourne, `php tests/verify-back-office.php` vérifie les accès, les formulaires, la recherche, les filtres, la pagination et la consultation de la circulation. Ce test crée puis supprime ses propres fiches de catalogue. Les parcours HTTP ont vérifié les 14 listes, les accès selon le rôle, la création et la modification d’une œuvre, d’une édition et d’un exemplaire, ainsi que la lecture seule des prêts et réservations. Des essais complémentaires ont vérifié la création d’un compte, le hachage du mot de passe et le refus du chevauchement d’abonnements. La suite PHPUnit des règles métier reste à développer.
+`php tests/verify-demo.php` vérifie le jeu de démonstration. `php tests/verify-back-office.php` vérifie l’accès et le catalogue sur le serveur local du port 8000. Les tests des opérations métier utilisent la base séparée `mediatheca_test`. La [procédure des tests](docs/TESTS.md) décrit sa préparation et les contrôles sans purge de la démonstration.

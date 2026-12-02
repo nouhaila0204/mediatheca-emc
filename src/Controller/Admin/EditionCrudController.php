@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Entity\Edition;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
@@ -43,5 +45,14 @@ final class EditionCrudController extends AdminCrudController
     public function configureFilters(Filters $filters): Filters
     {
         return $filters->add(EntityFilter::new('work', 'Œuvre'))->add(TextFilter::new('publisher', 'Éditeur'));
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        $actions = parent::configureActions($actions);
+        $actions->add(Crud::PAGE_DETAIL, Action::new('reserveEdition', 'Créer une réservation')
+            ->linkToRoute('admin_operation', static fn (Edition $entity): array => ['operation' => 'reservation', 'id' => $entity->getId()]));
+
+        return $actions;
     }
 }

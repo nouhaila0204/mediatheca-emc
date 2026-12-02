@@ -1,0 +1,21 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% block content_title %}Tableau de bord{% endblock %}
+{% block main %}
+<div class="mt-dashboard">
+    <header class="dash-intro"><div><p class="dash-eyebrow">Circulation · Bibliothécaire</p><h2>Activité du jour</h2><p>{{ now|date('d/m/Y', 'Africa/Casablanca') }}</p></div><a href="{{ path('admin_copy_index') }}" class="btn btn-secondary">Voir les exemplaires ↗</a></header>
+    {% include 'admin/quick_actions.html.twig' %}
+    <div class="admin-stats">
+        {% for key, label in {'todayLoans':'Prêts du jour','expectedReturns':'Retours attendus aujourd’hui','late':'Prêts en retard','pending':'Réservations à traiter','shipments':'Transferts à expédier','incoming':'Transferts à réceptionner','incidents':'Exemplaires perdus ou abîmés'} %}
+            {% include 'components/stat_card.html.twig' with {value: indicators[key], label: label} only %}
+        {% endfor %}
+    </div>
+    <div class="dash-grid">
+        <section class="dash-panel"><h3>Suivre les prêts et les réservations</h3><p>Les listes permettent de repérer les échéances et d’ouvrir une fiche pour traiter l’opération.</p>
+            <div class="admin-quick-links"><a class="btn btn-primary" href="{{ path('admin_loan_index') }}">Liste des prêts</a><a class="btn btn-secondary" href="{{ path('admin_reservation_index') }}">File des réservations</a></div>
+        </section>
+        <section class="dash-panel"><h3>Transferts entre sites</h3><p>Prépare les expéditions et confirme leur arrivée à la médiathèque de destination.</p>
+            <div class="admin-quick-links"><a class="btn btn-primary" href="{{ path('admin_transfer_index') }}">Suivre les transferts</a><a class="btn btn-secondary" href="{{ path('admin_operation', {operation: 'transfert'}) }}">Demander un transfert</a></div>
+        </section>
+    </div>
+</div>
+{% endblock %}

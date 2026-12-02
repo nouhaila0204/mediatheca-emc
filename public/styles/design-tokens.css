@@ -1,0 +1,30 @@
+@font-face {
+    font-family: Inter;
+    src: url("../fonts/inter-latin.woff2") format("woff2");
+    font-weight: 400 800;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Playfair Display";
+    src: url("../fonts/playfair-display-latin.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+}
+:root {
+    --mt-primary: #173d32;
+    --mt-secondary: #52796f;
+    --mt-accent: #d4a574;
+    --mt-bg: #f7f6f2;
+    --mt-surface: #fff;
+    --mt-text: #1f2937;
+    --mt-muted: #64748b;
+    --mt-border: #e2e8e4;
+    --mt-success: #15803d;
+    --mt-warning: #b45309;
+    --mt-danger: #b91c1c;
+    --mt-info: #2563eb;
+    --mt-sans: Inter, system-ui, sans-serif;
+    --mt-serif: "Playfair Display", Georgia, serif;
+    --mt-radius: 1rem;
+    --mt-shadow: 0 12px 28px rgb(23 61 50 / 10%);
+}

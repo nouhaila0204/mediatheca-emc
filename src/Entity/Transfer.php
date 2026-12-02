@@ -136,4 +136,9 @@ class Transfer
 
         $this->status = TransferStatus::CANCELLED;
     }
+
+    public function __toString(): string
+    {
+        return sprintf('Transfert nº %s · %s', $this->id ?? 'nouveau', $this->copy->getBarcode());
+    }
 }

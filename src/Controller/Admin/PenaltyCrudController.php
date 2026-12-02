@@ -7,6 +7,8 @@ namespace App\Controller\Admin;
 use App\Entity\Penalty;
 use App\Enum\PenaltyStatus;
 use App\Enum\PenaltyType;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
@@ -53,5 +55,19 @@ final class PenaltyCrudController extends ReadOnlyCrudController
     {
         return $filters->add($this->enumFilter('type', 'Motif', self::TYPES))
             ->add($this->enumFilter('status', 'Statut', self::STATUSES));
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        $actions = parent::configureActions($actions);
+        $actions->add(Crud::PAGE_DETAIL, Action::new('settlePenalty', 'Enregistrer le règlement')
+            ->linkToRoute('admin_operation', static fn (Penalty $entity): array => ['operation' => 'reglement', 'id' => $entity->getId()])
+            ->displayIf(static fn (Penalty $entity): bool => $entity->getStatus() === PenaltyStatus::UNPAID));
+        $actions->add(Crud::PAGE_DETAIL, Action::new('waivePenalty', 'Remettre la pénalité')
+            ->linkToRoute('admin_operation', static fn (Penalty $entity): array => ['operation' => 'remise', 'id' => $entity->getId()])
+            ->displayIf(static fn (Penalty $entity): bool => $entity->getStatus() === PenaltyStatus::UNPAID));
+        $actions->setPermission('waivePenalty', 'ROLE_ADMIN');
+
+        return $actions;
     }
 }

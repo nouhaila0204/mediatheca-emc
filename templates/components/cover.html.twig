@@ -1,0 +1,11 @@
+{% set kind = kind|default('BOOK') %}
+<div class="book-cover cover-{{ kind|lower }}{% if compact|default(false) %} cover-compact{% endif %}">
+    <div class="cover-art" aria-hidden="true">
+        <span class="cover-rule"></span>
+        <span class="cover-name">{{ name }}</span>
+        <span class="cover-glyph">{{ kind == 'DVD' ? '◉' : (kind == 'COMIC' ? '✶' : '◇') }}</span>
+    </div>
+    {% if url|default(null) and (url starts with 'https://' or url starts with 'http://') %}
+        <img src="{{ url }}" alt="Couverture de {{ name }}" loading="lazy" referrerpolicy="no-referrer" data-controller="cover" data-action="error->cover#fallback">
+    {% endif %}
+</div>

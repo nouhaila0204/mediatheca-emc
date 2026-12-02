@@ -1,0 +1,11 @@
+{% extends 'member/layout.html.twig' %}
+{% block member %}
+    <header class="page-heading"><h1>Mon profil</h1></header>
+    <div class="surface profile-form">
+        <p>Adresse de connexion · <strong>{{ app.user.email }}</strong></p>
+        {{ form_start(form, {attr: {'data-turbo': 'false'}}) }}
+        {{ form_widget(form) }}
+        <button class="button button-primary">Enregistrer</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

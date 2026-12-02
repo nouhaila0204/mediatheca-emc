@@ -1,0 +1,7 @@
+{% if pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+    {% if page > 1 %}<a class="button button-ghost" rel="prev" href="{{ path(route, params|merge({page: page - 1})) }}">← Précédente</a>{% endif %}
+    <span>Page {{ page }} sur {{ pages }}</span>
+    {% if page < pages %}<a class="button button-ghost" rel="next" href="{{ path(route, params|merge({page: page + 1})) }}">Suivante →</a>{% endif %}
+</nav>
+{% endif %}

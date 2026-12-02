@@ -1,0 +1,17 @@
+{% extends 'member/layout.html.twig' %}
+{% block member %}
+    <header class="page-heading"><h1>Mes emprunts</h1></header>
+    {% for item in items %}
+        {% set overdue = date(item.due_at) < now %}
+        <article class="surface loan-card">
+            {% include 'components/cover.html.twig' with {name: item.title, url: item.cover_url, compact: true} only %}
+            <div><h2><a href="{{ path('app_document', {id: item.work_id}) }}">{{ item.title }}</a></h2>
+                {% include 'components/status_badge.html.twig' with {label: overdue ? 'En retard' : 'En cours', tone: overdue ? 'danger' : 'success'} only %}
+                <p>Emprunté le {{ item.borrowed_at|date('d/m/Y', 'Africa/Casablanca') }} · Retour avant le <strong>{{ item.due_at|date('d/m/Y à H:i', 'Africa/Casablanca') }}</strong>.</p>
+                {% if not overdue %}<p class="muted">{{ ((date(item.due_at).timestamp - now.timestamp) / 86400)|round(0, 'ceil') }} jour(s) restant(s)</p>{% endif %}
+                <form method="post" action="{{ path('app_member_renew', {id: item.id}) }}" data-turbo="false"><input type="hidden" name="_token" value="{{ csrf_token('renew-' ~ item.id) }}"><button class="button button-ghost">Demander une prolongation</button></form>
+            </div>
+        </article>
+    {% else %}{% include 'components/empty_state.html.twig' with {title: 'Aucun emprunt en cours.'} only %}{% endfor %}
+    {% include 'components/pagination.html.twig' with {route: 'app_member', params: {section: section}, page: page, pages: pages} only %}
+{% endblock %}

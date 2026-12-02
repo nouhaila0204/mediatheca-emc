@@ -1,0 +1,7 @@
+{% extends '@EasyAdmin/crud/index.html.twig' %}
+{% block main %}
+    {% if app.request.query.getInt('fiche') > 0 %}
+        <span hidden data-controller="row-highlight" data-row-highlight-id-value="{{ app.request.query.getInt('fiche') }}"></span>
+    {% endif %}
+    {{ parent() }}
+{% endblock %}

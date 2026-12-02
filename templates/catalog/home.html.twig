@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<section class="hero wrap">
+    <div class="hero-content appear">
+        <p class="eyebrow">LA CULTURE À PORTÉE DE MAIN</p>
+        <h1>Votre prochaine lecture commence <em>ici.</em></h1>
+        <p>Livres, bandes dessinées et films à découvrir dans le catalogue commun de nos médiathèques.</p>
+        <form class="hero-search" action="{{ path('app_catalog') }}" method="get" data-turbo="false">
+            <label class="visually-hidden" for="home-search">Rechercher un titre, un auteur ou un ISBN</label>
+            <input id="home-search" type="search" name="q" placeholder="Un titre, un auteur, un ISBN…" maxlength="160">
+            <button class="button button-primary" type="submit">Rechercher</button>
+        </form>
+        <a class="text-link" href="{{ path('app_catalog') }}">Explorer le catalogue <span aria-hidden="true">↗</span></a>
+    </div>
+    <figure class="hero-photo appear">
+        <img src="{{ asset('images/mediatheque.jpg') }}" width="1200" height="900" alt="Une salle de lecture aux étagères en bois et à la lumière douce">
+    </figure>
+</section>
+<section class="wrap collection-section">
+    <div class="section-heading"><h2>Les plus empruntés</h2><a class="text-link" href="{{ path('app_catalog') }}">Tout le catalogue <span aria-hidden="true">→</span></a></div>
+    <div class="book-grid">
+        {% for work in popular %}{% include 'components/book_card.html.twig' with {work: work} only %}
+        {% else %}{% include 'components/empty_state.html.twig' with {title: 'Les premiers prêts feront apparaître les ouvrages populaires.'} only %}{% endfor %}
+    </div>
+</section>
+<section class="network-section" id="médiathèques">
+    <div class="wrap">
+        <h2>Nos médiathèques</h2>
+        <div class="site-grid">
+        {% for site in sites %}
+            <article class="surface"><h3>{{ site.name }}</h3><p>{{ site.address }}</p><a class="text-link" href="{{ path('app_catalog', {site: site.id}) }}">Voir les documents du site <span aria-hidden="true">↗</span></a></article>
+        {% else %}{% include 'components/empty_state.html.twig' with {title: 'Aucune médiathèque renseignée.'} only %}{% endfor %}
+        </div>
+        <div class="category-links" aria-label="Catégories">{% for type in types %}<a class="button button-ghost" href="{{ path('app_catalog', {type: type.value}) }}">{{ type.label }}</a>{% endfor %}</div>
+    </div>
+</section>
+{% endblock %}

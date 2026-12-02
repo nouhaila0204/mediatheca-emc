@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+{% set sections = {'tableau-de-bord':'Tableau de bord','emprunts':'Mes emprunts','reservations':'Mes réservations','historique':'Mon historique','penalites':'Mes pénalités','abonnement':'Mon abonnement','profil':'Mon profil'} %}
+{% block title %}{{ sections[section] }} · Mediatheca{% endblock %}
+{% block body %}
+<div class="wrap page-stack">
+    <nav class="breadcrumbs" aria-label="Fil d’Ariane"><a href="{{ path('app_home') }}">Accueil</a><span aria-hidden="true">/</span><span>Mon espace</span>{% if section != 'tableau-de-bord' %}<span aria-hidden="true">/</span><span>{{ sections[section] }}</span>{% endif %}</nav>
+    <div class="member-layout">
+    <aside class="member-sidebar surface">
+        <nav aria-label="Menu de mon espace">
+        {% for key, label in sections %}<a href="{{ path('app_member', {section: key}) }}"{% if key == section %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+        <a href="{{ path('app_catalog') }}">Explorer le catalogue</a><a href="{{ logout_path() }}">Déconnexion</a>
+        </nav>
+    </aside>
+    <div class="member-main">
+        {% block member %}{% endblock %}
+    </div>
+    </div>
+</div>
+{% endblock %}

@@ -6,6 +6,8 @@ namespace App\Controller\Admin;
 
 use App\Entity\Reservation;
 use App\Enum\ReservationStatus;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
@@ -52,5 +54,19 @@ final class ReservationCrudController extends ReadOnlyCrudController
     {
         return $filters->add($this->enumFilter('status', 'Statut', self::STATUSES))
             ->add(EntityFilter::new('pickupLibrary', 'Site de retrait'));
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        $actions = parent::configureActions($actions);
+        $actions->add(Crud::PAGE_DETAIL, Action::new('cancelReservation', 'Annuler la réservation')
+            ->linkToRoute('admin_operation', static fn (Reservation $entity): array => ['operation' => 'annulation', 'id' => $entity->getId()])
+            ->displayIf(static fn (Reservation $entity): bool => in_array($entity->getStatus(), [ReservationStatus::WAITING, ReservationStatus::READY, ReservationStatus::IN_TRANSFER], true)));
+        $actions->add(Crud::PAGE_INDEX, Action::new('newReservation', 'Créer une réservation')->createAsGlobalAction()
+            ->linkToRoute('admin_operation', ['operation' => 'reservation']));
+        $actions->add(Crud::PAGE_INDEX, Action::new('expireReservations', 'Traiter les expirations')->createAsGlobalAction()
+            ->linkToRoute('admin_operation', ['operation' => 'expirations']));
+
+        return $actions;
     }
 }

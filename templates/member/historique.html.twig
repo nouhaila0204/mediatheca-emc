@@ -1,0 +1,10 @@
+{% extends 'member/layout.html.twig' %}
+{% block member %}
+    <header class="page-heading"><h1>Mon historique</h1></header>
+    <form method="get" class="inline-form" action="{{ path('app_member', {section: section}) }}"><div><label for="historique-filtre">Statut</label><select id="historique-filtre" name="statut"><option value="">Tous les prêts clôturés</option><option value="perdus"{% if filter %} selected{% endif %}>Perdus</option></select></div><button class="button button-ghost">Filtrer</button></form>
+    {% if items %}<div class="table-scroll surface" tabindex="0" role="region" aria-label="Historique des prêts"><table class="data-table">
+        <thead><tr><th scope="col">Document</th><th scope="col">Emprunt</th><th scope="col">Clôture</th><th scope="col">Statut</th></tr></thead>
+        <tbody>{% for item in items %}<tr><th scope="row"><a href="{{ path('app_document', {id: item.work_id}) }}">{{ item.title }}</a></th><td>{{ item.borrowed_at|date('d/m/Y', 'Africa/Casablanca') }}</td><td>{{ item.closed_at|date('d/m/Y', 'Africa/Casablanca') }}</td><td>{{ loanStatuses[item.status].label }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}{% include 'components/empty_state.html.twig' with {title: 'Aucun prêt clôturé correspondant.'} only %}{% endif %}
+    {% include 'components/pagination.html.twig' with {route: 'app_member', params: {section: section, statut: filter}, page: page, pages: pages} only %}
+{% endblock %}

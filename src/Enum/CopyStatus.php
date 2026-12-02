@@ -12,4 +12,16 @@ enum CopyStatus: string
     case IN_TRANSFER = 'IN_TRANSFER';
     case LOST = 'LOST';
     case DAMAGED = 'DAMAGED';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::AVAILABLE => 'Disponible',
+            self::BORROWED => 'Emprunté',
+            self::RESERVED => 'Réservé',
+            self::IN_TRANSFER => 'En transfert',
+            self::LOST => 'Perdu',
+            self::DAMAGED => 'Abîmé',
+        };
+    }
 }

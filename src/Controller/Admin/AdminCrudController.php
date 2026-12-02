@@ -20,6 +20,7 @@ abstract class AdminCrudController extends AbstractCrudController
     public function configureCrud(Crud $crud): Crud
     {
         return $crud->setPaginatorPageSize(25)
+            ->overrideTemplate('crud/index', 'admin/crud_index.html.twig')
             ->setDateTimeFormat('dd/MM/yyyy HH:mm')
             ->setTimezone('Africa/Casablanca')
             ->setDefaultSort(['id' => 'DESC']);

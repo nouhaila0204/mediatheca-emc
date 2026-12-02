@@ -6,6 +6,8 @@ namespace App\Controller\Admin;
 
 use App\Entity\Copy;
 use App\Enum\CopyStatus;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
@@ -50,5 +52,18 @@ final class CopyCrudController extends AdminCrudController
     {
         return $filters->add(EntityFilter::new('library', 'Médiathèque'))
             ->add($this->enumFilter('status', 'État', self::STATUSES));
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        $actions = parent::configureActions($actions);
+        $actions->add(Crud::PAGE_DETAIL, Action::new('borrowCopy', 'Enregistrer un prêt')
+            ->linkToRoute('admin_operation', static fn (Copy $entity): array => ['operation' => 'emprunt', 'id' => $entity->getId()])
+            ->displayIf(static fn (Copy $entity): bool => in_array($entity->getStatus(), [CopyStatus::AVAILABLE, CopyStatus::RESERVED], true)));
+        $actions->add(Crud::PAGE_DETAIL, Action::new('transferCopy', 'Demander un transfert')
+            ->linkToRoute('admin_operation', static fn (Copy $entity): array => ['operation' => 'transfert', 'id' => $entity->getId()])
+            ->displayIf(static fn (Copy $entity): bool => $entity->getStatus() === CopyStatus::AVAILABLE));
+
+        return $actions;
     }
 }

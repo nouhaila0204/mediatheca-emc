@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+{% block title %}Catalogue · Mediatheca{% endblock %}
+{% block body %}
+<div class="wrap page-stack">
+    <nav class="breadcrumbs" aria-label="Fil d’Ariane"><a href="{{ path('app_home') }}">Accueil</a><span aria-hidden="true">/</span><span>Catalogue</span></nav>
+    <header class="page-heading"><h1>Explorer le catalogue</h1><p>Trouve ta prochaine lecture ou un film à emprunter.</p></header>
+    <form class="filter-panel surface" method="get" action="{{ path('app_catalog') }}" data-turbo="false">
+        <div><label for="q">Recherche</label><input id="q" type="search" name="q" value="{{ filters.q }}" placeholder="Titre, auteur ou ISBN" maxlength="160"></div>
+        <div><label for="type">Catégorie</label><select id="type" name="type"><option value="">Toutes</option>{% for type in types %}<option value="{{ type.value }}"{% if filters.type == type.value %} selected{% endif %}>{{ type.label }}</option>{% endfor %}</select></div>
+        <div><label for="site">Médiathèque</label><select id="site" name="site"><option value="0">Tous les sites</option>{% for site in sites %}<option value="{{ site.id }}"{% if filters.site == site.id %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
+        <div class="filter-apply"><label class="checkbox" for="availability"><input id="availability" type="checkbox" name="disponible" value="1"{% if filters.disponible %} checked{% endif %}> Disponible</label><button class="button button-primary">Filtrer</button></div>
+    </form>
+    <div class="section-heading"><p class="result-count">{{ total }} document{{ total == 1 ? '' : 's' }}</p>{% if filters.q or filters.type or filters.site or filters.disponible %}<a class="text-link" href="{{ path('app_catalog') }}">Réinitialiser les filtres</a>{% endif %}</div>
+    {% if works %}
+        <div class="book-grid">{% for work in works %}{% include 'components/book_card.html.twig' with {work: work} only %}{% endfor %}</div>
+        {% include 'components/pagination.html.twig' with {route: 'app_catalog', params: filters, page: page, pages: pages} only %}
+    {% else %}{% include 'components/empty_state.html.twig' with {title: 'Aucun document trouvé', text: 'Essaie un autre mot-clé ou enlève un filtre.'} only %}{% endif %}
+</div>
+{% endblock %}

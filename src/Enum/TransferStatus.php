@@ -10,4 +10,14 @@ enum TransferStatus: string
     case IN_TRANSIT = 'IN_TRANSIT';
     case RECEIVED = 'RECEIVED';
     case CANCELLED = 'CANCELLED';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::REQUESTED => 'Demandé',
+            self::IN_TRANSIT => 'En transit',
+            self::RECEIVED => 'Reçu',
+            self::CANCELLED => 'Annulé',
+        };
+    }
 }

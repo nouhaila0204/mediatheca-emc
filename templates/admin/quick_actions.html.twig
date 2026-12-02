@@ -1,0 +1,14 @@
+<div class="admin-quick-links" aria-label="Actions rapides">
+    {% if is_granted('ROLE_ADMIN') %}
+        <a class="btn btn-secondary" href="{{ path('admin_work_new') }}">Ajouter une œuvre</a>
+        <a class="btn btn-secondary" href="{{ path('admin_copy_new') }}">Ajouter un exemplaire</a>
+        <a class="btn btn-secondary" href="{{ path('admin_user_new') }}">Ajouter un adhérent</a>
+    {% else %}
+        <a class="btn btn-secondary" href="{{ path('admin_user_index') }}">Rechercher un adhérent</a>
+        <a class="btn btn-secondary" href="{{ path('admin_copy_index') }}">Rechercher un exemplaire</a>
+    {% endif %}
+    <a class="btn btn-primary" href="{{ path('admin_operation', {operation: 'emprunt'}) }}">Enregistrer un prêt</a>
+    <a class="btn btn-secondary" href="{{ path('admin_operation', {operation: 'retour'}) }}">Enregistrer un retour</a>
+    <a class="btn btn-secondary" href="{{ path('admin_operation', {operation: 'reservation'}) }}">Créer une réservation</a>
+    {% if not is_granted('ROLE_ADMIN') %}<a class="btn btn-secondary" href="{{ path('admin_operation', {operation: 'expirations'}) }}">Traiter les expirations</a>{% endif %}
+</div>

@@ -1,0 +1,8 @@
+{% extends 'member/layout.html.twig' %}
+{% block member %}
+    <header class="page-heading"><h1>Mes pénalités</h1><p>Tu peux régulariser une pénalité auprès d’un bibliothécaire.</p></header>
+    {% if items %}<div class="table-scroll surface" tabindex="0" role="region" aria-label="Tableau des pénalités"><table class="data-table">
+        <thead><tr><th scope="col">Document</th><th scope="col">Motif</th><th scope="col">Montant</th><th scope="col">Date</th><th scope="col">Statut</th></tr></thead>
+        <tbody>{% for item in items %}<tr><th scope="row"><a href="{{ path('app_document', {id: item.work_id}) }}">{{ item.title }}</a></th><td>{{ penaltyTypes[item.type].label }}</td><td>{{ item.amount|number_format(2, ',', ' ') }} MAD</td><td>{{ item.created_at|date('d/m/Y', 'Africa/Casablanca') }}</td><td>{{ penaltyStatuses[item.status].label }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}{% include 'components/empty_state.html.twig' with {title: 'Aucune pénalité.'} only %}{% endif %}
+{% endblock %}

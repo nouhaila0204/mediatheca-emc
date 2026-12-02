@@ -1,0 +1,14 @@
+<article class="subscription-card">
+{% if summary.subscription %}
+    <div class="section-heading"><h2>{{ summary.subscription.name }}</h2>
+        {% set started = date(summary.subscription.starts_at) <= now %}
+        {% include 'components/status_badge.html.twig' with {label: summary.subscription.active ? 'Actif' : (started ? 'Expiré' : 'À venir'), tone: summary.subscription.active ? 'success' : 'warning'} only %}
+    </div>
+    <p>Valable jusqu’au {{ summary.subscription.ends_at|date('d/m/Y', 'Africa/Casablanca') }}</p>
+    <label for="quota">Quota d’emprunts · {{ summary.counts.loans }} / {{ summary.subscription.max_concurrent_loans }}</label>
+    <progress class="quota-progress" id="quota" value="{{ summary.counts.loans }}" max="{{ summary.subscription.max_concurrent_loans }}">{{ summary.counts.loans }} sur {{ summary.subscription.max_concurrent_loans }}</progress>
+    <p>{{ summary.remaining }} emprunt(s) encore autorisé(s) · Durée par prêt {{ summary.subscription.loan_duration_days }} jours</p>
+{% else %}
+    <h2>Aucun abonnement</h2><p>Contacte ta médiathèque pour souscrire une formule.</p>
+{% endif %}
+</article>

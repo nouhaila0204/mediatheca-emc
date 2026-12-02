@@ -1,0 +1,24 @@
+{% extends 'member/layout.html.twig' %}
+{% block member %}
+    <header class="page-heading"><h1>Mes réservations</h1></header>
+    {% for item in items %}
+        {% set expired = item.status == 'READY' and date(item.expires_at) <= now %}
+        <article class="surface member-record">
+            <div class="section-heading"><h2><a href="{{ path('app_document', {id: item.work_id}) }}">{{ item.title }}</a></h2>
+                {% include 'components/status_badge.html.twig' with {label: expired ? 'Délai écoulé' : reservationStatuses[item.status].label, tone: item.status == 'READY' and not expired ? 'success' : 'muted'} only %}
+            </div>
+            <p>Demandée le {{ item.created_at|date('d/m/Y', 'Africa/Casablanca') }} · Retrait à {{ item.site }}</p>
+            {% if item.position %}<p><strong>Position {{ item.position }}</strong> dans la file d’attente des deux sites.</p>{% endif %}
+            {% if item.status == 'READY' and not expired %}
+                <p>À retirer avant le <time datetime="{{ item.expires_at|date('c', 'UTC') }}">{{ item.expires_at|date('d/m/Y à H:i', 'Africa/Casablanca') }}</time>
+                    <span data-controller="countdown" data-countdown-at-value="{{ item.expires_at|date('c', 'UTC') }}"></span>
+                </p>
+            {% endif %}
+            {% if item.status in ['WAITING','IN_TRANSFER','READY'] and not expired %}
+                <form method="post" action="{{ path('app_member_cancel', {id: item.id}) }}" data-turbo="false" data-controller="confirm" data-confirm-message-value="Annuler cette réservation ?" data-action="submit->confirm#check">
+                    <input type="hidden" name="_token" value="{{ csrf_token('cancel-' ~ item.id) }}"><button class="button button-ghost">Annuler la réservation</button>
+                </form>
+            {% endif %}
+        </article>
+    {% else %}{% include 'components/empty_state.html.twig' with {title: 'Aucune réservation.', text: 'Tu peux réserver une édition depuis sa fiche dans le catalogue.'} only %}{% endfor %}
+{% endblock %}

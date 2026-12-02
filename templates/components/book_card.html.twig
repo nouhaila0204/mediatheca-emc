@@ -1,0 +1,12 @@
+<article class="book-card">
+    <a class="cover-link" tabindex="-1" aria-hidden="true" href="{{ path('app_document', {id: work.id}) }}">
+        {% include 'components/cover.html.twig' with {kind: work.document_type, name: work.title, url: work.cover_url} only %}
+    </a>
+    <div class="book-card-body">
+        <div class="book-meta"><span>{{ {'BOOK': 'Livre', 'COMIC': 'BD', 'DVD': 'DVD'}[work.document_type] }}</span>
+            <span class="badge {{ work.available > 0 ? 'badge-success' : 'badge-muted' }}">{{ work.available > 0 ? work.available ~ (work.available == 1 ? ' disponible' : ' disponibles') : 'Indisponible' }}</span>
+        </div>
+        <h3><a href="{{ path('app_document', {id: work.id}) }}">{{ work.title }}</a></h3>
+        {% if work.authors %}<p>{{ work.authors }}</p>{% endif %}
+    </div>
+</article>

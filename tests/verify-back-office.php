@@ -51,7 +51,10 @@ function signIn(string $login, string $password): HttpBrowser
         '_password' => $password,
     ]);
     requireStatus($browser, $result, 302);
-    requireResult(str_ends_with((string) $browser->getResponse()->getHeader('location'), '/admin'), 'Accès refusé après la soumission de la connexion.');
+    requireResult(str_ends_with((string) $browser->getResponse()->getHeader('location'), '/espace'), 'Accès refusé après la soumission de la connexion.');
+    visit($browser, '/espace', 302);
+    $target = str_starts_with($login, 'adherent') ? '/mon-espace' : '/admin';
+    requireResult(str_ends_with((string) $browser->getResponse()->getHeader('location'), $target), 'Destination inadaptée au rôle.');
 
     return $browser;
 }

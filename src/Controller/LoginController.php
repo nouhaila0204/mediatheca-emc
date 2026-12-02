@@ -15,13 +15,24 @@ final class LoginController extends AbstractController
     public function login(AuthenticationUtils $authentication): Response
     {
         if ($this->getUser() !== null) {
-            return $this->redirectToRoute('admin');
+            return $this->redirectToRoute('app_entry');
         }
 
         return $this->render('security/login.html.twig', [
             'last_username' => $authentication->getLastUsername(),
             'error' => $authentication->getLastAuthenticationError(),
         ]);
+    }
+
+    #[Route('/espace', name: 'app_entry', methods: ['GET'])]
+    public function entry(): Response
+    {
+        if ($this->getUser() === null) {
+            return $this->redirectToRoute('app_login');
+        }
+
+        return $this->redirectToRoute($this->isGranted('ROLE_ADHERENT')
+            && !$this->isGranted('ROLE_ADMIN') && !$this->isGranted('ROLE_BIBLIOTHECAIRE') ? 'app_member' : 'admin');
     }
 
     #[Route('/deconnexion', name: 'app_logout', methods: ['GET'])]
