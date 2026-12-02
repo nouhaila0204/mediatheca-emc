@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
+use LogicException;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
@@ -24,25 +25,28 @@ class Subscription
 
     #[ORM\Column]
     #[Assert\Positive]
-    private int $maxConcurrentLoans;
+    private int $maxConcurrentLoans = 1;
 
     #[ORM\Column]
     #[Assert\Positive]
-    private int $loanDurationDays;
+    private int $loanDurationDays = 1;
+
+    #[ORM\Column]
+    private DateTimeImmutable $startsAt;
 
     public function __construct(
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
-        private User $member,
+        #[Assert\NotNull]
+        private ?User $member = null,
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
-        private SubscriptionPlan $plan,
-        #[ORM\Column]
-        private DateTimeImmutable $startsAt,
+        #[Assert\NotNull]
+        private ?SubscriptionPlan $plan = null,
+        ?DateTimeImmutable $startsAt = null,
     ) {
-        $this->endsAt = $startsAt->modify(sprintf('+%d days', $plan->getValidityDays()));
-        $this->maxConcurrentLoans = $plan->getMaxConcurrentLoans();
-        $this->loanDurationDays = $plan->getLoanDurationDays();
+        $this->startsAt = $startsAt ?? new DateTimeImmutable('today UTC');
+        $this->snapshotTerms();
     }
 
     public function getId(): ?int
@@ -50,12 +54,12 @@ class Subscription
         return $this->id;
     }
 
-    public function getMember(): User
+    public function getMember(): ?User
     {
         return $this->member;
     }
 
-    public function getPlan(): SubscriptionPlan
+    public function getPlan(): ?SubscriptionPlan
     {
         return $this->plan;
     }
@@ -78,5 +82,50 @@ class Subscription
     public function getLoanDurationDays(): int
     {
         return $this->loanDurationDays;
+    }
+
+    public function __toString(): string
+    {
+        return sprintf('%s — %s', $this->member?->getDisplayName() ?? '', $this->plan?->getName() ?? '');
+    }
+
+    public function setMember(?User $member): void
+    {
+        $this->requireDraft();
+        $this->member = $member;
+    }
+
+    public function setPlan(?SubscriptionPlan $plan): void
+    {
+        $this->requireDraft();
+        $this->plan = $plan;
+        $this->snapshotTerms();
+    }
+
+    public function setStartsAt(DateTimeImmutable $startsAt): void
+    {
+        $this->requireDraft();
+        $this->startsAt = $startsAt;
+        $this->snapshotTerms();
+    }
+
+    #[Assert\IsTrue(message: 'Choisir un compte qui possède le rôle Adhérent.')]
+    public function isMemberEligible(): bool
+    {
+        return $this->member === null || in_array('ROLE_ADHERENT', $this->member->getRoles(), true);
+    }
+
+    private function snapshotTerms(): void
+    {
+        $this->endsAt = $this->startsAt->modify(sprintf('+%d days', $this->plan?->getValidityDays() ?? 1));
+        $this->maxConcurrentLoans = $this->plan?->getMaxConcurrentLoans() ?? 1;
+        $this->loanDurationDays = $this->plan?->getLoanDurationDays() ?? 1;
+    }
+
+    private function requireDraft(): void
+    {
+        if ($this->id !== null) {
+            throw new LogicException('Les conditions d’un abonnement enregistré sont historiques.');
+        }
     }
 }

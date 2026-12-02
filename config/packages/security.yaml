@@ -19,16 +19,21 @@ security:
             lazy: true
             provider: mediatheca_users
 
-            # Activate different ways to authenticate:
-            # https://symfony.com/doc/current/security.html#the-firewall
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                enable_csrf: true
+                csrf_token_id: admin_login
+                default_target_path: admin
+            logout:
+                path: app_logout
+                target: app_login
+                enable_csrf: true
+                csrf_token_id: admin_logout
 
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
-
-    # Note: Only the *first* matching rule is applied
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        - { path: '^/connexion$', roles: PUBLIC_ACCESS }
+        - { path: '^/admin(?:/|$)', roles: [ROLE_ADMIN, ROLE_BIBLIOTHECAIRE] }
 
 when@test:
     security:

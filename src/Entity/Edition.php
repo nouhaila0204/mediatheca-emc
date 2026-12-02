@@ -6,10 +6,12 @@ namespace App\Entity;
 
 use App\Repository\EditionRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: EditionRepository::class)]
 #[ORM\Table(name: 'edition')]
+#[UniqueEntity(fields: ['isbn'], message: 'Cet ISBN est déjà utilisé par une autre édition.')]
 class Edition
 {
     #[ORM\Id]
@@ -20,11 +22,12 @@ class Edition
     public function __construct(
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
-        private Work $work,
+        #[Assert\NotNull]
+        private ?Work $work = null,
         #[ORM\Column(length: 255)]
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
-        private string $title,
+        private string $title = '',
         #[ORM\Column(length: 13, nullable: true, unique: true)]
         #[Assert\Isbn(type: Assert\Isbn::ISBN_13)]
         #[Assert\Regex('/^97[89][0-9]{10}$/D')]
@@ -48,7 +51,7 @@ class Edition
         return $this->id;
     }
 
-    public function getWork(): Work
+    public function getWork(): ?Work
     {
         return $this->work;
     }
@@ -76,5 +79,40 @@ class Edition
     public function getCoverUrl(): ?string
     {
         return $this->coverUrl;
+    }
+
+    public function setWork(?Work $work): void
+    {
+        $this->work = $work;
+    }
+
+    public function setTitle(string $title): void
+    {
+        $this->title = $title;
+    }
+
+    public function setIsbn(?string $isbn): void
+    {
+        $this->isbn = $isbn;
+    }
+
+    public function setPublisher(?string $publisher): void
+    {
+        $this->publisher = $publisher;
+    }
+
+    public function setPublicationYear(?int $publicationYear): void
+    {
+        $this->publicationYear = $publicationYear;
+    }
+
+    public function setCoverUrl(?string $coverUrl): void
+    {
+        $this->coverUrl = $coverUrl;
+    }
+
+    public function __toString(): string
+    {
+        return sprintf('%s (#%s)', $this->title, $this->id ?? 'nouveau');
     }
 }

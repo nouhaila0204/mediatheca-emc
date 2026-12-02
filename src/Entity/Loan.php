@@ -145,4 +145,9 @@ class Loan
         $this->status = $status;
         $this->closedAt = $at;
     }
+
+    public function __toString(): string
+    {
+        return sprintf('Prêt #%s — %s', $this->id ?? 'nouveau', $this->copy->getBarcode());
+    }
 }

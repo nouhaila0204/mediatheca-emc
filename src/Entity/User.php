@@ -7,10 +7,12 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'app_user')]
+#[UniqueEntity(fields: ['email'], message: 'Cette adresse e-mail est déjà utilisée.')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     public const array ROLES = ['ROLE_ADHERENT', 'ROLE_BIBLIOTHECAIRE', 'ROLE_ADMIN'];
@@ -25,15 +27,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         #[Assert\NotBlank]
         #[Assert\Email]
         #[Assert\Length(max: 180)]
-        private string $email,
+        private string $email = '',
         #[ORM\Column(length: 150)]
         #[Assert\NotBlank]
         #[Assert\Length(max: 150)]
-        private string $displayName,
+        private string $displayName = '',
         #[ORM\Column(length: 255)]
-        #[Assert\NotBlank]
+        #[Assert\NotBlank(message: 'Renseigner un mot de passe valide.')]
         #[Assert\Length(max: 255)]
-        private string $password,
+        private string $password = '',
         #[ORM\Column(type: 'json')]
         #[Assert\Choice(choices: self::ROLES, multiple: true)]
         #[Assert\Count(min: 1)]
@@ -77,5 +79,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function eraseCredentials(): void
     {
         // L’entité conserve uniquement le mot de passe haché.
+    }
+
+    public function setEmail(string $email): void
+    {
+        $this->email = strtolower(trim($email));
+    }
+
+    public function setDisplayName(string $displayName): void
+    {
+        $this->displayName = $displayName;
+    }
+
+    public function setPassword(string $password): void
+    {
+        $this->password = $password;
+    }
+
+    public function setRoles(array $roles): void
+    {
+        $this->roles = $roles;
+    }
+
+    public function __toString(): string
+    {
+        return $this->displayName;
     }
 }

@@ -20,7 +20,7 @@ class Contributor
         #[ORM\Column(length: 255)]
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
-        private string $name,
+        private string $name = '',
     ) {
     }
 
@@ -30,6 +30,16 @@ class Contributor
     }
 
     public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function setName(string $name): void
+    {
+        $this->name = $name;
+    }
+
+    public function __toString(): string
     {
         return $this->name;
     }

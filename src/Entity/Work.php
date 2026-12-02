@@ -22,9 +22,9 @@ class Work
         #[ORM\Column(length: 255)]
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
-        private string $title,
+        private string $title = '',
         #[ORM\Column(length: 20, enumType: DocumentType::class)]
-        private DocumentType $documentType,
+        private DocumentType $documentType = DocumentType::BOOK,
     ) {
     }
 
@@ -41,5 +41,20 @@ class Work
     public function getDocumentType(): DocumentType
     {
         return $this->documentType;
+    }
+
+    public function setTitle(string $title): void
+    {
+        $this->title = $title;
+    }
+
+    public function setDocumentType(DocumentType $documentType): void
+    {
+        $this->documentType = $documentType;
+    }
+
+    public function __toString(): string
+    {
+        return $this->title;
     }
 }

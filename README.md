@@ -4,7 +4,7 @@ Mediatheca est le projet individuel du **PFE Challenge 2026 d’Education Media 
 
 ## État du projet
 
-Le modèle des 14 entités est documenté et mappé dans Doctrine. La migration initiale a été appliquée sur la base locale dédiée `mediatheca`, sous MySQL 8.0.46. Doctrine confirme que le schéma correspond au mapping. Le niveau 1 reste en cours. Le jeu de démonstration et les opérations du back-office restent à livrer et à valider. Les règles de circulation, les interfaces et l’import Open Library sont prévus dans les phases suivantes.
+Le modèle des 14 entités et la migration initiale sont validés sur MySQL 8.0.46. Le niveau 1 est vérifié localement. La base contient le jeu de démonstration et le back-office EasyAdmin est disponible sur `/admin`. Les services de circulation, le catalogue public, l’espace adhérent et l’import Open Library relèvent des niveaux suivants.
 
 - [Modèle de données](docs/MODELE.md)
 - [Décisions métier](docs/DECISIONS.md)
@@ -41,7 +41,36 @@ php bin/console doctrine:migrations:status
 
 Le service MySQL écoute sur `127.0.0.1:3307`. Le volume Compose `mediatheca-local_mysql_data` conserve les données lors d’un arrêt avec `docker compose --env-file .env.local stop mysql`. Les mots de passe MySQL sont pris en compte à la première initialisation du volume.
 
-Pour lancer le serveur Symfony local, utiliser `php -S 127.0.0.1:8000 -t public`. La page d’accueil renvoie une réponse HTTP 404 tant que les routes métier restent à créer.
+## Charger la démonstration
+
+Dans `.env.local`, renseigner `MEDIATHECA_DEMO_PASSWORD` avec une valeur fictive réservée à cette installation, par exemple générée avec `openssl rand -hex 16`. Les comptes de démonstration partagent ce mot de passe local, haché par Symfony à la création.
+
+```bash
+php bin/console doctrine:fixtures:load --append --env=dev --no-interaction
+php tests/verify-demo.php
+```
+
+Le chargement accepte uniquement une base métier vide nommée `mediatheca` sur `127.0.0.1:3307`. Il ajoute les données sans purge et refuse un deuxième chargement sur la base peuplée. Pour retrouver le même calendrier sur une autre installation, indiquer `MEDIATHECA_DEMO_DATE=AAAA-MM-JJ` dans `.env.local` avant le chargement. Par défaut, les dates sont calculées à partir du jour UTC du chargement.
+
+Le jeu contient 2 sites, 200 œuvres, 250 éditions, 400 exemplaires, 100 contributeurs, 3 formules, 50 abonnements, 53 comptes, 30 prêts actifs dont 10 en retard, 80 prêts historiques, 15 réservations, 10 pénalités et 6 transferts.
+
+## Ouvrir le back-office
+
+```bash
+php bin/console assets:install public
+php bin/console cache:clear
+php -S 127.0.0.1:8000 -t public
+```
+
+Accéder à `http://127.0.0.1:8000/admin`. Le formulaire de connexion se trouve sur `/connexion`.
+
+| Compte fictif | Usage |
+| --- | --- |
+| `admin@mediatheca.invalid` | Administrateur. Gère le catalogue et les comptes. |
+| `bibliothecaire1@mediatheca.invalid`, `bibliothecaire2@mediatheca.invalid` | Bibliothécaires. Gèrent le catalogue et consultent la circulation. |
+| `adherent01@mediatheca.invalid` à `adherent50@mediatheca.invalid` | Adhérents. Ces comptes servent notamment à vérifier le refus d’accès au back-office. |
+
+La création et la modification couvrent le catalogue, les contributions et les formules. Les administrateurs gèrent aussi les comptes et leurs rôles. Les abonnements peuvent être créés puis restent consultables. Les prêts, réservations, transferts et pénalités sont consultables. L’édition et le site courant d’un exemplaire sont fixés à la création. Les mouvements ultérieurs passent par la circulation.
 
 ## Contrôles complémentaires
 
@@ -50,8 +79,9 @@ composer validate
 composer check-platform-reqs
 php bin/console lint:yaml config
 php bin/console lint:container
+php bin/console lint:twig templates
+php bin/console debug:router
 php bin/console doctrine:mapping:info
-php bin/phpunit
 ```
 
-La suite PHPUnit contient actuellement le fichier d’amorçage et exécute zéro test. Pour les futurs tests utilisant MySQL, prévoir une connexion dans `.env.test.local` vers une base distincte. Doctrine applique le suffixe `_test` à cette connexion.
+`php tests/verify-demo.php` contrôle les quantités de référence et la cohérence du jeu sur une base fraîchement peuplée. Quand le serveur local tourne, `php tests/verify-back-office.php` vérifie les accès, les formulaires, la recherche, les filtres, la pagination et la consultation de la circulation. Ce test crée puis supprime ses propres fiches de catalogue. Les parcours HTTP ont vérifié les 14 listes, les accès selon le rôle, la création et la modification d’une œuvre, d’une édition et d’un exemplaire, ainsi que la lecture seule des prêts et réservations. Des essais complémentaires ont vérifié la création d’un compte, le hachage du mot de passe et le refus du chevauchement d’abonnements. La suite PHPUnit des règles métier reste à développer.

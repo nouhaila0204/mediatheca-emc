@@ -154,4 +154,9 @@ class Reservation
             throw new LogicException('L’affectation exige une réservation en attente ou en transfert et un exemplaire de la même édition.');
         }
     }
+
+    public function __toString(): string
+    {
+        return sprintf('Réservation #%s — %s', $this->id ?? 'nouveau', $this->edition->getTitle());
+    }
 }
