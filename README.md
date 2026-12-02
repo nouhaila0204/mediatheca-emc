@@ -16,6 +16,14 @@ La dernière exécution de PHPUnit (2 décembre 2026) a réussi : **40 tests, 23
 - [Tests et vérifications](docs/TESTS.md)
 - [Interface et captures](docs/UI-UX.md)
 
+## Démarrage Docker de démonstration
+
+```bash
+docker compose -f compose.demo.yaml up --build -d
+```
+
+Accès : http://127.0.0.1:8080/. Voir [INSTALL.md](INSTALL.md) pour les comptes fictifs, les vérifications et le dépannage. Cette configuration isolée est proposée ; sa validation sur un clone neuf reste à effectuer.
+
 ## Prérequis
 
 PHP **8.4.1 ou supérieur**, extension `pdo_mysql`, Composer et Docker avec le plugin Compose. Le challenge accepte PHP 8.2 au minimum. Le PHPUnit verrouillé demande PHP 8.4.1 et les bundles Doctrine demandent PHP 8.4. L’environnement de vérification utilise PHP 8.6.0 et Symfony 7.4.25. Pour la circulation, configurer PHP en UTC (`date.timezone = UTC`).

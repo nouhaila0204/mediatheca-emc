@@ -30,11 +30,15 @@ final class LocalDemoDatabaseGuard
 
         $connection = $this->manager->getConnection();
         $params = $connection->getParams();
-        if (($params['host'] ?? null) !== '127.0.0.1'
-            || (int) ($params['port'] ?? 0) !== 3307
+        $local = ($params['host'] ?? null) === '127.0.0.1'
+            && (int) ($params['port'] ?? 0) === 3307;
+        $dockerDemo = ($_SERVER['MEDIATHECA_DOCKER_DEMO'] ?? $_ENV['MEDIATHECA_DOCKER_DEMO'] ?? getenv('MEDIATHECA_DOCKER_DEMO')) === '1'
+            && ($params['host'] ?? null) === 'mysql'
+            && (int) ($params['port'] ?? 0) === 3306;
+        if ((!$local && !$dockerDemo)
             || ($params['dbname'] ?? null) !== 'mediatheca'
             || $connection->fetchOne('SELECT DATABASE()') !== 'mediatheca') {
-            throw new RuntimeException('Chargement réservé à la base mediatheca sur 127.0.0.1:3307.');
+            throw new RuntimeException('Chargement réservé à la base mediatheca locale ou Docker de démonstration.');
         }
 
         foreach ($this->manager->getMetadataFactory()->getAllMetadata() as $metadata) {

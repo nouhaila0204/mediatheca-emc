@@ -1,0 +1,17 @@
+.git
+.env.local
+.env.local.php
+.env.*.local
+config/secrets/*/*.decrypt.private.php
+vendor/
+var/
+public/assets/
+public/bundles/
+assets/vendor/
+.phpunit.cache/
+phpunit.xml
+.DS_Store
+**/.DS_Store
+docs/brief/
+docs/screenshots/
+*.zip

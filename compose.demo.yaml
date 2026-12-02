@@ -1,0 +1,40 @@
+name: mediatheca-demo
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: mediatheca
+      MYSQL_USER: mediatheca
+      MYSQL_PASSWORD: ${DEMO_MYSQL_PASSWORD:-mediatheca_demo_db}
+      MYSQL_ROOT_PASSWORD: ${DEMO_MYSQL_ROOT_PASSWORD:-mediatheca_demo_root}
+    command: ["--default-time-zone=+00:00"]
+    volumes:
+      - demo_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=TCP -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+  app:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DEMO_HTTP_PORT:-8080}:8000"
+    environment:
+      APP_ENV: dev
+      APP_DEBUG: "0"
+      APP_SECRET: ${DEMO_APP_SECRET:-mediatheca-demo-only-not-for-production}
+      DATABASE_URL: "mysql://mediatheca:${DEMO_MYSQL_PASSWORD:-mediatheca_demo_db}@mysql:3306/mediatheca?serverVersion=8.0&charset=utf8mb4"
+      MEDIATHECA_DEMO_PASSWORD: ${DEMO_LOGIN_PASSWORD:-MediathecaDemo2026!}
+      MEDIATHECA_DOCKER_DEMO: "1"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+volumes:
+  demo_mysql_data:
