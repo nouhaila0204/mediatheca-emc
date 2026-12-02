@@ -4,7 +4,11 @@ Mediatheca est le projet individuel du **PFE Challenge 2026 d’Education Media 
 
 ## État du projet
 
-Le modèle des 14 entités et la migration initiale sont validés sur MySQL 8.0.46. Les niveaux 1 à 3 sont vérifiés localement. La base contient le jeu de démonstration. La circulation passe par les services métier, le catalogue est public et l’espace adhérent affiche les données du compte connecté. Le tableau de bord EasyAdmin varie selon le rôle.
+Le modèle des 14 entités et les deux migrations sont validés sur MySQL 8.0.46. Les niveaux 1 à 3 sont vérifiés localement. Le niveau 4 est implémenté : les tests automatisés d’import bibliographique, la détection des doublons et un import réel par lot ont réussi. Le parcours individuel de création reste à confirmer par un essai manuel complet.
+
+La base contient le jeu de démonstration. La circulation passe par les services métier, le catalogue est public et l’espace adhérent affiche les données du compte connecté. Le tableau de bord EasyAdmin varie selon le rôle. L’interface responsive utilise Twig, Stimulus et des graphiques alimentés par MySQL, avec des animations respectant `prefers-reduced-motion`.
+
+La dernière exécution de PHPUnit (2 décembre 2026) a réussi : **40 tests, 230 assertions**. Le niveau 5 (conteneurisation complète et installation reproductible) reste à réaliser.
 
 - [Modèle de données](docs/MODELE.md)
 - [Décisions métier](docs/DECISIONS.md)
@@ -82,6 +86,43 @@ php bin/console app:reservations:expire
 
 Les tableaux de bord lisent les données MySQL. Le tableau de bord administrateur propose l’activité sur 7 jours, 30 jours ou 12 mois, la répartition du stock, les œuvres les plus et jamais empruntées, l’activité des deux sites et la rotation. Le bibliothécaire voit les opérations à traiter pour la journée.
 
+## Niveau 4 — Intégration Open Library
+
+Mediatheca permet d’enrichir le catalogue bibliographique à partir de l’API Open Library. L’import est accessible depuis le back-office, via « Importer depuis Open Library » (`http://127.0.0.1:8000/admin/import/open-library`).
+
+### Fonctionnalités
+
+- Recherche par ISBN-10 ou ISBN-13, validation et normalisation des ISBN.
+- Prévisualisation des métadonnées et validation manuelle de l’import individuel.
+- Import par lot de cinq ISBN maximum, par saisie ou fichier CSV UTF-8 (16 Kio maximum).
+- Récupération des titres, auteurs, éditeurs et couvertures selon les données disponibles.
+- Conservation des identifiants Open Library, détection des doublons et protection des données existantes contre l’écrasement automatique.
+- Gestion des réponses incomplètes, des erreurs réseau et rapport détaillé des imports.
+
+L’import crée des fiches bibliographiques sans créer automatiquement d’exemplaires physiques. Les exemplaires sont ajoutés séparément dans le back-office. Les données ambiguës ou incomplètes nécessitent une vérification manuelle.
+
+### Vérifications du 2 décembre 2026
+
+| Contrôle | Résultat |
+| --- | --- |
+| Tests unitaires Open Library | 14 tests, 38 assertions |
+| Tests d’intégration bibliographique | 4 tests, 30 assertions |
+| Suite PHPUnit complète | 40 tests, 230 assertions — réussite |
+| Mapping Doctrine et schéma MySQL | Valides et synchronisés |
+| Migrations en attente (développement et test) | 0 |
+| Recherche d’un ISBN déjà présent | Doublon signalé dans l’interface |
+| Import réel par lot | 5 ISBN traités : 3 importés, 1 doublon, 1 ISBN invalide ; aucune erreur API signalée |
+
+La persistance de quatre éditions portant un identifiant Open Library a été confirmée par une requête SQL sur la base locale. Les résultats d’import ne modifient pas les quantités initiales du jeu de démonstration documentées plus haut, qui décrivent les fixtures avant import.
+
+### Limites
+
+- Les lots sont volontairement limités à cinq ISBN.
+- La disponibilité et la qualité des métadonnées dépendent du service externe.
+- Le parcours individuel complet (recherche, prévisualisation et création d’une nouvelle fiche) reste à vérifier manuellement ; les tests automatisés d’import ont réussi.
+
+Documentation officielle : [Open Library API](https://openlibrary.org/developers/api).
+
 ## Contrôles complémentaires
 
 ```bash
@@ -97,3 +138,10 @@ php bin/phpunit
 ```
 
 `php tests/verify-demo.php` vérifie le jeu de démonstration. `php tests/verify-back-office.php` vérifie l’accès et le catalogue sur le serveur local du port 8000. Les tests des opérations métier utilisent la base séparée `mediatheca_test`. La [procédure des tests](docs/TESTS.md) décrit sa préparation et les contrôles sans purge de la démonstration.
+
+Pour exécuter uniquement les tests bibliographiques sur la base de test dédiée :
+
+```bash
+php bin/phpunit tests/Unit/OpenLibraryTest.php
+php bin/phpunit tests/Integration/BibliographicImportTest.php
+```

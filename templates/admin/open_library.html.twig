@@ -1,0 +1,142 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% set messages = {'imported':'Importé','existing':'Déjà existant','invalid':'Invalide','missing':'Introuvable','review':'Incomplet, à vérifier','error':'Erreur API ou enregistrement'} %}
+{% set tones = {'imported':'success','existing':'secondary','invalid':'danger','missing':'secondary','review':'warning','error':'danger'} %}
+{% block content_title %}Importer depuis Open Library{% endblock %}
+{% block main %}
+<div class="mt-dashboard ol-import">
+    <header class="dash-intro">
+        <div><p class="dash-eyebrow">Catalogue · Open Library</p><h2>Créer des fiches bibliographiques</h2></div>
+        <a class="btn btn-secondary" href="{{ path('admin_edition_index') }}">Consulter les éditions ↗</a>
+    </header>
+
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    {% if result %}
+        <div class="alert alert-{{ tones[result.status] }}" role="{{ result.status in ['review','error','invalid'] ? 'alert' : 'status' }}">
+            <strong>{{ messages[result.status] }} · {{ result.isbn }}</strong><br>{{ result.detail }}
+            {% if result.edition %}<a class="ms-2" href="{{ path('admin_edition_detail', {entityId: result.edition}) }}">Ouvrir la fiche{% if result.title %} « {{ result.title }} »{% endif %}</a>{% endif %}
+        </div>
+    {% endif %}
+
+    <div class="dash-grid">
+        <section class="dash-panel">
+            <h3>Rechercher un ISBN</h3>
+            <form method="post" class="ol-form" data-turbo="false" data-controller="import-loading" data-action="submit->import-loading#submit" data-import-loading-label-value="Recherche en cours…">
+                <input type="hidden" name="operation" value="lookup">
+                <input type="hidden" name="_token" value="{{ csrf_token('open-library-lookup') }}">
+                <label for="lookup-isbn" class="form-label">ISBN-10 ou ISBN-13</label>
+                <input class="form-control" id="lookup-isbn" name="isbn" placeholder="9780140328721" maxlength="120" required>
+                <button class="btn btn-primary" data-import-loading-target="button">Rechercher</button>
+            </form>
+        </section>
+        <section class="dash-panel">
+            <h3>Importer un lot</h3>
+            <form method="post" enctype="multipart/form-data" class="ol-form" data-turbo="false" data-controller="import-loading" data-action="submit->import-loading#submit" data-import-loading-label-value="Import en cours…">
+                <input type="hidden" name="operation" value="batch">
+                <input type="hidden" name="_token" value="{{ csrf_token('open-library-batch') }}">
+                <label for="batch-isbns" class="form-label">Jusqu’à cinq ISBN, un par ligne</label>
+                <textarea class="form-control" id="batch-isbns" name="isbns" rows="3" maxlength="1500">{{ batchInput }}</textarea>
+                <label for="batch-csv" class="form-label">Ou choisir un CSV UTF-8 (16 Kio maximum)</label>
+                <input class="form-control" id="batch-csv" name="csv" type="file" accept=".csv,text/csv">
+                <div class="form-text">Chaque fiche complète et sans ambiguïté sera créée. Les autres seront signalées dans le rapport.</div>
+                <button class="btn btn-primary" data-import-loading-target="button">Importer le lot</button>
+            </form>
+        </section>
+    </div>
+
+    {% if preview %}
+        {% set book = preview.record %}
+        <section class="dash-panel ol-preview">
+            <div class="ol-preview-media">
+                {% if book.cover %}<img src="{{ book.cover }}" alt="Couverture de {{ book.title|default(book.isbn) }}" referrerpolicy="no-referrer" data-controller="cover" data-action="error->cover#fallback">
+                {% else %}<div class="ol-cover-placeholder">Couverture indisponible</div>{% endif %}
+                <dl>
+                    <dt>ISBN-13</dt><dd>{{ book.isbn }}</dd>
+                    {% if book.editionId %}<dt>Édition Open Library</dt><dd><a href="https://openlibrary.org/books/{{ book.editionId }}">{{ book.editionId }} ↗</a></dd>{% endif %}
+                    {% if book.workId %}<dt>Œuvre Open Library</dt><dd>{{ book.workId }}</dd>{% endif %}
+                    {% if book.authors|length and book.authors|filter(author => author.id)|length %}
+                        <dt>Identifiants des auteurs</dt><dd>{{ book.authors|filter(author => author.id)|map(author => author.id)|join(', ') }}</dd>
+                    {% endif %}
+                </dl>
+            </div>
+            <div>
+                <h3>{{ book.title|default('Aperçu à compléter') }}</h3>
+                {% if book.note %}<p>{{ book.note }}</p>{% endif %}
+                {% if not book.title or not book.authors %}<p class="alert alert-warning">Complète le titre et les auteurs avant de confirmer.</p>{% endif %}
+                {% if candidates.matchedWork %}<p>L’identifiant correspond à l’œuvre « {{ candidates.matchedWork.title }} » du catalogue.</p>{% endif %}
+                <form method="post" class="ol-form" data-turbo="false" data-controller="import-loading" data-action="submit->import-loading#submit" data-import-loading-label-value="Enregistrement…">
+                    <input type="hidden" name="operation" value="confirm">
+                    <input type="hidden" name="_token" value="{{ csrf_token('open-library-confirm') }}">
+                    <input type="hidden" name="draft" value="{{ preview.token }}">
+                    <div class="ol-fields">
+                        {% for key, label, limit in [['title','Titre de l’édition',255],['workTitle','Titre de l’œuvre (facultatif)',255],['publisher','Éditeur',150],['date','Date de publication',100],['language','Langue (code à trois lettres)',3],['cover','Adresse de la couverture',2048]] %}
+                            <div><label class="form-label" for="ol-{{ key }}">{{ label }}</label>
+                                <input class="form-control" id="ol-{{ key }}" name="{{ key }}" value="{{ book[key] }}" maxlength="{{ limit }}"{% if key == 'title' %} required{% endif %}{% if key == 'cover' %} type="url"{% endif %}>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <label class="form-label" for="ol-authors">Auteurs, un par ligne</label>
+                    <textarea class="form-control" id="ol-authors" name="authors" rows="2" required>{{ book.authors|map(author => author.name)|join("\n") }}</textarea>
+                    <label class="form-label" for="ol-description">Description</label>
+                    <textarea class="form-control" id="ol-description" name="description" rows="3" maxlength="5000">{{ book.description }}</textarea>
+                    {% if candidates.works and not candidates.matchedWork %}
+                        <label class="form-label" for="ol-work">Des titres correspondent dans le catalogue</label>
+                        <select class="form-select" id="ol-work" name="work_choice" required>
+                            <option value="">Choisir l’œuvre ou en créer une distincte</option>
+                            {% for work in candidates.works %}<option value="{{ work.id }}">{{ work.title }} · nº {{ work.id }}</option>{% endfor %}
+                            <option value="0">Créer une œuvre distincte</option>
+                        </select>
+                    {% endif %}
+                    {% if candidates.authors and not candidates.matchedWork %}
+                        <fieldset><legend class="fs-6">Auteurs correspondants dans le catalogue</legend>
+                        <p>Si tu as vérifié l’identité, coche la bonne fiche. Une œuvre réutilisée conserve ses crédits.</p>
+                        {% for author in candidates.authors %}
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="ol-author-{{ author.id }}" name="author_links[]" value="{{ author.id }}">
+                            <label class="form-check-label" for="ol-author-{{ author.id }}">{{ author.name }} · nº {{ author.id }}{% if author.openLibraryId %} · {{ author.openLibraryId }}{% endif %}</label></div>
+                        {% endfor %}
+                        <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="ol-separate" name="separate_authors" value="1">
+                            <label class="form-check-label" for="ol-separate">Créer des fiches distinctes pour les homonymes non sélectionnés</label></div>
+                        </fieldset>
+                    {% endif %}
+                    <div class="form-text">Tu pourras ajouter un exemplaire physique dans EasyAdmin après cet import.</div>
+                    <button class="btn btn-primary" data-import-loading-target="button">Confirmer l’import</button>
+                </form>
+            </div>
+        </section>
+    {% endif %}
+
+    {% if report is not null %}
+        <section class="dash-panel" aria-labelledby="ol-report">
+            <h3 id="ol-report">Rapport d’import</h3>
+            <dl class="ol-totals">
+                <div><dt>Traités</dt><dd>{{ report|length }}</dd></div>
+                <div><dt>Importés</dt><dd>{{ counts.imported|default(0) }}</dd></div>
+                <div><dt>Ignorés</dt><dd>{{ counts.existing|default(0) + counts.invalid|default(0) + counts.missing|default(0) }}</dd></div>
+                <div><dt>À vérifier</dt><dd>{{ counts.review|default(0) }}</dd></div>
+                <div><dt>Erreurs</dt><dd>{{ counts.error|default(0) }}</dd></div>
+            </dl>
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Résultats par ISBN">
+                <table class="table">
+                    <thead><tr><th scope="col">ISBN</th><th scope="col">Résultat</th><th scope="col">Détail</th></tr></thead>
+                    <tbody>
+                    {% for row in report %}<tr>
+                        <th scope="row">{{ row.isbn }}</th>
+                        <td><span class="badge text-bg-{{ tones[row.status] }}">{{ messages[row.status] }}</span></td>
+                        <td>{% if row.title %}<strong>{{ row.title }}</strong><br>{% endif %}{{ row.detail }}
+                            {% if row.edition %}<a class="ms-2" href="{{ path('admin_edition_detail', {entityId: row.edition}) }}">Ouvrir la fiche</a>{% endif %}
+                            {% if row.status == 'review' %}
+                                <form method="post" data-turbo="false">
+                                    <input type="hidden" name="operation" value="lookup">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('open-library-lookup') }}">
+                                    <input type="hidden" name="isbn" value="{{ row.isbn }}">
+                                    <button class="btn btn-link px-0">Vérifier individuellement</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

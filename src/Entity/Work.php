@@ -11,6 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity]
 #[ORM\Table(name: 'catalog_work')]
 #[ORM\Index(name: 'idx_work_title', columns: ['title'])]
+#[ORM\UniqueConstraint(name: 'uniq_work_ol_id', columns: ['open_library_id'])]
 class Work
 {
     #[ORM\Id]
@@ -25,7 +26,15 @@ class Work
         private string $title = '',
         #[ORM\Column(length: 20, enumType: DocumentType::class)]
         private DocumentType $documentType = DocumentType::BOOK,
+        #[ORM\Column(length: 16, nullable: true)]
+        #[Assert\Regex('/^OL[0-9]{1,12}W$/D')]
+        private ?string $openLibraryId = null,
     ) {
+    }
+
+    public function getOpenLibraryId(): ?string
+    {
+        return $this->openLibraryId;
     }
 
     public function getId(): ?int

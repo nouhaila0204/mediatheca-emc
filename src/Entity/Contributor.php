@@ -9,6 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'contributor')]
+#[ORM\UniqueConstraint(name: 'uniq_contributor_ol_id', columns: ['open_library_id'])]
 class Contributor
 {
     #[ORM\Id]
@@ -21,7 +22,15 @@ class Contributor
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
         private string $name = '',
+        #[ORM\Column(length: 16, nullable: true)]
+        #[Assert\Regex('/^OL[0-9]{1,12}A$/D')]
+        private ?string $openLibraryId = null,
     ) {
+    }
+
+    public function getOpenLibraryId(): ?string
+    {
+        return $this->openLibraryId;
     }
 
     public function getId(): ?int

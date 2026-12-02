@@ -12,6 +12,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: EditionRepository::class)]
 #[ORM\Table(name: 'edition')]
 #[UniqueEntity(fields: ['isbn'], message: 'Cet ISBN est déjà utilisé par une autre édition.')]
+#[ORM\UniqueConstraint(name: 'uniq_edition_ol_id', columns: ['open_library_id'])]
 class Edition
 {
     #[ORM\Id]
@@ -43,7 +44,39 @@ class Edition
         #[Assert\Url]
         #[Assert\Length(max: 2048)]
         private ?string $coverUrl = null,
+        #[ORM\Column(length: 16, nullable: true)]
+        #[Assert\Regex('/^OL[0-9]{1,12}M$/D')]
+        private ?string $openLibraryId = null,
+        #[ORM\Column(length: 100, nullable: true)]
+        #[Assert\Length(max: 100)]
+        private ?string $publicationDateLabel = null,
+        #[ORM\Column(length: 3, nullable: true)]
+        #[Assert\Regex('/^[a-z]{3}$/D')]
+        private ?string $language = null,
+        #[ORM\Column(type: 'text', nullable: true)]
+        #[Assert\Length(max: 5000)]
+        private ?string $description = null,
     ) {
+    }
+
+    public function getOpenLibraryId(): ?string
+    {
+        return $this->openLibraryId;
+    }
+
+    public function getPublicationDateLabel(): ?string
+    {
+        return $this->publicationDateLabel;
+    }
+
+    public function getLanguage(): ?string
+    {
+        return $this->language;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
     }
 
     public function getId(): ?int

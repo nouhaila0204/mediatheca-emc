@@ -12,6 +12,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\UrlField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\TextFilter;
@@ -40,6 +41,10 @@ final class EditionCrudController extends AdminCrudController
         yield TextField::new('publisher', 'Éditeur')->setRequired(false);
         yield IntegerField::new('publicationYear', 'Année')->setRequired(false)->setNumberFormat('%d');
         yield UrlField::new('coverUrl', 'URL de la couverture')->setRequired(false)->hideOnIndex();
+        yield TextField::new('openLibraryId', 'Identifiant Open Library')->onlyOnDetail();
+        yield TextField::new('publicationDateLabel', 'Date de publication')->onlyOnDetail();
+        yield TextField::new('language', 'Langue')->onlyOnDetail();
+        yield TextareaField::new('description', 'Description')->onlyOnDetail();
     }
 
     public function configureFilters(Filters $filters): Filters
