@@ -1,12 +1,15 @@
 {
+    "name": "mediatheca/mediatheca",
+    "description": "Gestion d’un réseau de médiathèques",
     "type": "project",
     "license": "proprietary",
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.2",
+        "php": ">=8.4.1",
         "ext-ctype": "*",
         "ext-iconv": "*",
+        "ext-pdo_mysql": "*",
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",

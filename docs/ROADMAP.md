@@ -1,24 +1,18 @@
 # Feuille de route EMC
 
-État constaté le **2 décembre 2026**. Les cinq niveaux sont cumulatifs. Le squelette Symfony est opérationnel en ligne de commande. Aucun niveau métier n’est validé.
+État constaté le **2 décembre 2026**. Les cinq niveaux sont cumulatifs. Symfony est opérationnel en ligne de commande avec MySQL 8.0.46. Le niveau 1 est en cours.
 
 | Niveau officiel | Critères de validation | État observé |
 | --- | --- | --- |
-| **1 — Modéliser** (15 points) | Concevoir et expliquer le modèle du réseau à deux sites, avec œuvres, éditions, exemplaires, adhérents, abonnements et circulation des exemplaires. Générer et appliquer les migrations sur MySQL 8. Charger quelques centaines de documents fictifs, avec des adhérents et des prêts en cours et passés. Vérifier les opérations de base du back-office sur les principaux objets. | **À réaliser.** Doctrine ORM et les migrations sont installés. Aucun mapping métier, aucune migration applicative, aucune fixture ni aucun back-office. La configuration active par défaut cible PostgreSQL 16. |
-| **2 — Faire respecter les règles** (15 points) | Appliquer le plafond de prêts simultanés et la durée selon la formule d’abonnement. Servir la première réservation en attente au retour, autoriser la prolongation seulement en l’absence d’attente, gérer les pénalités de retard et les exemplaires perdus ou abîmés. Préserver l’intégrité des opérations et des transitions de statut, et couvrir les règles par des tests automatisés. | **À réaliser.** Aucune règle métier. PHPUnit 13.4.8 se lance avec zéro test. |
-| **3 — En faire un produit** (10 points) | Vérifier les accès pour les adhérents, bibliothécaires et administrateurs. Mettre à disposition un catalogue public consultable avec recherche, un espace adhérent avec prêts en cours, réservations et historique, ainsi que des statistiques sur le taux de rotation, les documents les plus empruntés et les documents jamais empruntés. | **À réaliser.** Twig et Symfony Security sont installés. Le fournisseur d’utilisateurs est le modèle en mémoire du squelette. Aucune route métier. |
+| **1 — Modéliser** (15 points) | Concevoir et expliquer le modèle du réseau à deux sites, avec œuvres, éditions, exemplaires, adhérents, abonnements et circulation des exemplaires. Générer et appliquer les migrations sur MySQL 8. Charger quelques centaines de documents fictifs, avec des adhérents et des prêts en cours et passés. Vérifier les opérations de base du back-office sur les principaux objets. | **En cours.** Le modèle et les décisions sont documentés. Les 14 entités sont reconnues par Doctrine. La migration initiale a été appliquée sur la base dédiée locale et le schéma a été validé. Le jeu de fixtures et les opérations du back-office restent à réaliser et à valider. |
+| **2 — Faire respecter les règles** (15 points) | Appliquer le plafond de prêts simultanés et la durée selon la formule d’abonnement. Servir la première réservation en attente au retour, autoriser la prolongation seulement en l’absence d’attente, gérer les pénalités de retard et les exemplaires perdus ou abîmés. Préserver l’intégrité des opérations et des transitions de statut, et couvrir les règles par des tests automatisés. | **À réaliser.** Le modèle comprend des transitions locales, un mécanisme de verrouillage transactionnel et une requête FIFO. Les services métier, les autorisations et leurs tests automatisés restent à implémenter. PHPUnit 13.4.8 se lance avec zéro test. |
+| **3 — En faire un produit** (10 points) | Vérifier les accès pour les adhérents, bibliothécaires et administrateurs. Mettre à disposition un catalogue public consultable avec recherche, un espace adhérent avec prêts en cours, réservations et historique, ainsi que des statistiques sur le taux de rotation, les documents les plus empruntés et les documents jamais empruntés. | **À réaliser.** Twig et Symfony Security sont installés. Le fournisseur d’utilisateurs s’appuie sur l’entité Doctrine et les rôles sont déclarés. L’authentification, les contrôles d’accès et les routes métier restent à réaliser. |
 | **4 — S’ouvrir au monde** (7 points) | Créer une fiche depuis un ISBN via l’API gratuite Open Library, avec titre, auteurs, éditeur et couverture, en import individuel et par lot. Documenter le traitement des réponses incomplètes ou divergentes. | **À réaliser.** Symfony HttpClient est installé. Aucun import Open Library. |
-| **5 — Livrer** (8 points) | Installer et démarrer l’ensemble (PHP/Symfony, serveur web et MySQL) avec `docker compose up` ou une autre commande documentée. Appliquer les migrations et les données de démonstration automatiquement ou en une seule commande. Fournir `INSTALL.md` avec prérequis, procédure, comptes de démonstration et dépannage. Vérifier l’installation sur une machine propre. | **À réaliser.** Les versions des outils Docker et Compose sont détectées localement. Le dépôt ne contient ni configuration Docker ni `INSTALL.md`. |
+| **5 — Livrer** (8 points) | Installer et démarrer l’ensemble (PHP/Symfony, serveur web et MySQL) avec `docker compose up` ou une autre commande documentée. Appliquer les migrations et les données de démonstration automatiquement ou en une seule commande. Fournir `INSTALL.md` avec prérequis, procédure, comptes de démonstration et dépannage. Vérifier l’installation sur une machine propre. | **À réaliser.** Compose démarre le service MySQL 8 avec un volume persistant. Le conteneur PHP, le serveur web, l’installation complète et `INSTALL.md` restent à livrer. |
 
-## Décisions à documenter
+## Conception
 
-Le journal `docs/DECISIONS.md` devra dater et justifier les réponses aux cinq questions du sujet.
-
-1. Le lien entre une œuvre et les éditions d’un même roman.
-2. La possibilité de réserver un document disponible exclusivement sur l’autre site.
-3. La durée de mise de côté d’un document réservé après son retour.
-4. La représentation des auteurs multiples, des traducteurs et des illustrateurs.
-5. Le traitement des données Open Library incomplètes ou différentes du catalogue.
+Le [diagramme et les contraintes](MODELE.md) décrivent le modèle Doctrine. Le [journal des décisions](DECISIONS.md) répond aux cinq questions du sujet et consigne les hypothèses.
 
 ## Livrables et rendu
 

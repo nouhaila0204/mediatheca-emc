@@ -4,38 +4,54 @@ Mediatheca est le projet individuel du **PFE Challenge 2026 d’Education Media 
 
 ## État du projet
 
-Le squelette Symfony démarre en développement. Doctrine ORM, Doctrine Migrations, Twig, Symfony Security, Symfony HttpClient et PHPUnit sont installés. Aucun niveau EMC n’est validé à ce stade. Le modèle métier, le schéma MySQL, les données de démonstration, les interfaces, les règles de prêt, les tests métier, l’import Open Library et la livraison Docker restent à réaliser. Les critères et l’état de chaque niveau figurent dans la [feuille de route](docs/ROADMAP.md).
+Le modèle des 14 entités est documenté et mappé dans Doctrine. La migration initiale a été appliquée sur la base locale dédiée `mediatheca`, sous MySQL 8.0.46. Doctrine confirme que le schéma correspond au mapping. Le niveau 1 reste en cours. Le jeu de démonstration et les opérations du back-office restent à livrer et à valider. Les règles de circulation, les interfaces et l’import Open Library sont prévus dans les phases suivantes.
 
-## Stack
+- [Modèle de données](docs/MODELE.md)
+- [Décisions métier](docs/DECISIONS.md)
+- [Feuille de route](docs/ROADMAP.md)
 
-- **Socle imposé par EMC** — Symfony 7.4, PHP 8.2 ou supérieur, MySQL 8, Doctrine ORM et Doctrine Migrations.
-- **Environnement vérifié** — PHP 8.6.0 sur macOS ARM64 et Symfony 7.4.25 selon la console. Les versions verrouillées des bundles Doctrine exigent PHP 8.4 ou supérieur et PHPUnit exige PHP 8.4.1 ou supérieur. Pour reproduire cette phase, utiliser PHP 8.6 avec Composer et l’extension `pdo_mysql`.
-- **Architecture** — Monolithe Symfony avec contrôleurs HTTP, services métier, dépôts Doctrine et vues Twig. EasyAdmin et Doctrine Fixtures sont envisagés au niveau 1, Bootstrap 5 au niveau 3 et Docker Compose pour l’environnement livré.
+## Prérequis
 
-## Démarrer le squelette en local
+PHP **8.4.1 ou supérieur**, extension `pdo_mysql`, Composer et Docker avec le plugin Compose. Le challenge accepte PHP 8.2 au minimum. Le PHPUnit verrouillé demande PHP 8.4.1 et les bundles Doctrine demandent PHP 8.4. L’environnement de vérification utilise PHP 8.6.0 et Symfony 7.4.25. Pour la circulation, configurer PHP en UTC (`date.timezone = UTC`).
 
-Depuis la racine du dépôt, installer les dépendances et vérifier le démarrage de la console.
+## Démarrer avec MySQL en local
+
+Lancer Docker Desktop sur macOS. Depuis la racine de Mediatheca, créer le fichier local uniquement s’il n’existe pas déjà.
+
+```bash
+test -f .env.local || cp .env.example .env.local
+```
+
+Dans `.env.local`, renseigner `APP_SECRET`, `MYSQL_PASSWORD` et `MYSQL_ROOT_PASSWORD` avec des valeurs distinctes générées localement. On peut générer chaque valeur avec `openssl rand -hex 32`. Dans `DATABASE_URL`, remplacer `LE_MOT_DE_PASSE` par la valeur de `MYSQL_PASSWORD`, encodée pour une URL si elle contient des caractères réservés. Laisser le nom de base `mediatheca` et le port `3307` pour utiliser la base dédiée du projet.
 
 ```bash
 composer install
-php bin/console about
-php -S 127.0.0.1:8000 -t public
+docker compose --env-file .env.local config --quiet
+docker compose --env-file .env.local up -d --wait --wait-timeout 120 mysql
+php bin/console dbal:run-sql 'SELECT DATABASE() AS local_database, VERSION() AS mysql_version'
 ```
 
-À ce stade, `http://127.0.0.1:8000/` renvoie une réponse HTTP 404. Le squelette fournit les routes techniques du profiler en développement.
-
-Pour préparer une connexion MySQL 8 locale, copier `.env.example` vers `.env.local` si ce fichier n’existe pas. Renseigner `APP_SECRET` avec une valeur générée localement et adapter `DATABASE_URL` aux identifiants, au port et à la version du serveur MySQL. Encoder les caractères réservés des identifiants pour leur utilisation dans l’URL. Pour les futurs tests qui accèdent à MySQL, utiliser `.env.test.local` ou des variables fournies par l’environnement de test.
-
-La configuration suivie dans `.env` utilise encore la recette PostgreSQL 16. `.env.example` décrit la cible MySQL 8 et `.env.local` permet de surcharger la recette localement. La connexion à un serveur MySQL 8 et la création du schéma restent à valider.
-
-## Vérifications locales
+Vérifier que la commande indique la base `mediatheca` sous MySQL 8 avant d’appliquer la migration.
 
 ```bash
-composer validate --strict --no-check-publish
-composer check-platform-reqs --lock
+php bin/console doctrine:migrations:migrate --no-interaction
+php bin/console doctrine:schema:validate
+php bin/console doctrine:migrations:status
+```
+
+Le service MySQL écoute sur `127.0.0.1:3307`. Le volume Compose `mediatheca-local_mysql_data` conserve les données lors d’un arrêt avec `docker compose --env-file .env.local stop mysql`. Les mots de passe MySQL sont pris en compte à la première initialisation du volume.
+
+Pour lancer le serveur Symfony local, utiliser `php -S 127.0.0.1:8000 -t public`. La page d’accueil renvoie une réponse HTTP 404 tant que les routes métier restent à créer.
+
+## Contrôles complémentaires
+
+```bash
+composer validate
+composer check-platform-reqs
 php bin/console lint:yaml config
-php bin/console lint:twig templates
+php bin/console lint:container
+php bin/console doctrine:mapping:info
 php bin/phpunit
 ```
 
-PHPUnit se lance. La suite contient uniquement le fichier d’amorçage et exécute actuellement zéro test.
+La suite PHPUnit contient actuellement le fichier d’amorçage et exécute zéro test. Pour les futurs tests utilisant MySQL, prévoir une connexion dans `.env.test.local` vers une base distincte. Doctrine applique le suffixe `_test` à cette connexion.
